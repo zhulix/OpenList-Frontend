@@ -42,9 +42,19 @@ export const resetGlobalPage = () => {
 }
 export const usePath = () => {
   const { pathname, to, searchParams } = useRouter()
+
+  // Helper function to get the actual file system path
+  // When in management interface (/@manage/*), we should use root path for file operations
+  const getFileSystemPath = (routePath: string) => {
+    if (routePath.startsWith("/@manage")) {
+      return "/"
+    }
+    return routePath
+  }
+
   const [, getObj] = useFetch((path: string) =>
     fsGet(
-      path,
+      getFileSystemPath(path),
       password(),
       new axios.CancelToken((c) => {
         cancelObj = c
@@ -68,7 +78,7 @@ export const usePath = () => {
       }
       // setSearchParams(page);
       return fsList(
-        arg?.path,
+        getFileSystemPath(arg?.path || "/"),
         password(),
         page.index,
         page.size,

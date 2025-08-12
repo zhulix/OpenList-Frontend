@@ -209,6 +209,16 @@ const Search = () => {
   const [scope, setScope] = createSignal(0)
   const scopes = ["all", "folder", "file"]
   let resetPaginator: () => void
+
+  // Helper function to get the actual file system path for search
+  // When in management interface (/@manage/*), we should use root path for file operations
+  const getSearchPath = (routePath: string) => {
+    if (routePath.startsWith("/@manage")) {
+      return "/"
+    }
+    return routePath
+  }
+
   const search = async (page = 1) => {
     page === 1 && resetPaginator?.()
     if (loading()) return
@@ -217,7 +227,7 @@ const Search = () => {
       total: 0,
     })
     const resp = await searchReq(
-      pathname(),
+      getSearchPath(pathname()),
       keywords(),
       password(),
       scope(),

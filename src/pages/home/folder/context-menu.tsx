@@ -33,6 +33,7 @@ const ItemContent = (props: { name: string }) => {
 }
 
 export const ContextMenu = () => {
+  console.log("[HOME] ContextMenu component rendered")
   const t = useT()
   const { colorMode } = useColorMode()
   const { copySelectedRawLink, copySelectedPreviewPage } = useCopyLink()
@@ -42,6 +43,7 @@ export const ContextMenu = () => {
     return UserMethods.is_admin(me()) || getSettingBool("package_download")
   }
   const { rawLink } = useLink()
+  console.log("[HOME] ContextMenu using ID: 1")
   return (
     <Menu
       id={1}

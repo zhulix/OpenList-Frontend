@@ -1,7 +1,8 @@
-project_id_env: CROWDIN_PROJECT_ID
-api_token_env: CROWDIN_PERSONAL_TOKEN
+#project_id_env: CROWDIN_PROJECT_ID
+api_token: 6252351ec819c116833350c33da2a31dbd560454eebe435191e06f27f14ccab44f6a3b7bcb08d9c6
 preserve_hierarchy: true
+project_id: "816560"
 
 files:
-  - source: /src/lang/en/*.json
+  - source: /src/lang/zh-CN/*.json
     translation: /src/lang/%locale%/%original_file_name%

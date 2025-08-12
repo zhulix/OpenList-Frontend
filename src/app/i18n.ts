@@ -17,12 +17,7 @@ export const languages = Object.keys(langs).map((langPath) => {
 
 // determine browser's default language
 const userLang = navigator.language.toLowerCase()
-const defaultLang =
-  languages.find((lang) => lang.code.toLowerCase() === userLang)?.code ||
-  languages.find(
-    (lang) => lang.code.toLowerCase().split("-")[0] === userLang.split("-")[0],
-  )?.code ||
-  "en"
+const defaultLang = "zh-CN"
 
 // Get initial language from localStorage or fallback to defaultLang
 export let initialLang = localStorage.getItem("lang") ?? defaultLang
@@ -33,10 +28,10 @@ if (!languages.some((lang) => lang.code === initialLang)) {
 
 // Type imports
 // use `type` to not include the actual dictionary in the bundle
-import type * as en from "~/lang/en/entry"
+import type * as zhCN from "~/lang/zh-CN/entry"
 
 export type Lang = keyof typeof langs
-export type RawDictionary = typeof en.dict
+export type RawDictionary = typeof zhCN.dict
 export type Dictionary = i18n.Flatten<RawDictionary>
 
 // Fetch and flatten the dictionary

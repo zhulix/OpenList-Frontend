@@ -19,7 +19,14 @@ import { FiLogIn } from "solid-icons/fi"
 import { SiMetabase } from "solid-icons/si"
 import { CgDatabase } from "solid-icons/cg"
 import { OcWorkflow2 } from "solid-icons/oc"
-import { IoCopy, IoMove, IoHome, IoMagnetOutline } from "solid-icons/io"
+import {
+  IoCopy,
+  IoMove,
+  IoHome,
+  IoMagnetOutline,
+  IoBusiness,
+  IoShareSocial,
+} from "solid-icons/io"
 import { Component, lazy } from "solid-js"
 import { Group, UserRole } from "~/types"
 import { FaSolidBook, FaSolidDatabase } from "solid-icons/fa"
@@ -39,6 +46,13 @@ export const side_menu_items: SideMenuItem[] = [
     to: "/@manage",
     role: UserRole.GUEST,
     component: lazy(() => import("./users/Profile")),
+  },
+  {
+    title: "manage.sidemenu.home",
+    icon: IoHome,
+    to: "/@manage/home",
+    role: UserRole.GUEST,
+    component: lazy(() => import("./home/Home")),
   },
   {
     title: "manage.sidemenu.settings",
@@ -113,13 +127,13 @@ export const side_menu_items: SideMenuItem[] = [
     to: "/@manage/tasks",
     role: UserRole.GENERAL,
     children: [
-      {
-        title: "manage.sidemenu.offline_download",
-        icon: IoMagnetOutline,
-        to: "/@manage/tasks/offline_download",
-        role: UserRole.GENERAL,
-        component: lazy(() => import("./tasks/offline_download")),
-      },
+      // {
+      //   title: "manage.sidemenu.offline_download",
+      //   icon: IoMagnetOutline,
+      //   to: "/@manage/tasks/offline_download",
+      //   role: UserRole.GENERAL,
+      //   component: lazy(() => import("./tasks/offline_download")),
+      // },
       // {
       //   title: "manage.sidemenu.aria2",
       //   icon: BsCloudArrowDownFill,
@@ -154,13 +168,33 @@ export const side_menu_items: SideMenuItem[] = [
         component: lazy(() => import("./tasks/Move")),
       },
       {
-        title: "manage.sidemenu.decompress",
-        icon: TbArchive,
-        to: "/@manage/tasks/decompress",
+        title: "manage.sidemenu.share_tasks",
+        icon: IoShareSocial,
+        to: "/@manage/tasks/share-tasks",
         role: UserRole.GENERAL,
-        component: lazy(() => import("./tasks/Decompress")),
+        component: lazy(() => import("./tasks/ShareTasks")),
       },
+      // {
+      //   title: "manage.sidemenu.decompress",
+      //   icon: TbArchive,
+      //   to: "/@manage/tasks/decompress",
+      //   role: UserRole.GENERAL,
+      //   component: lazy(() => import("./tasks/Decompress")),
+      // },
     ],
+  },
+  {
+    title: "manage.sidemenu.share_management",
+    icon: IoShareSocial,
+    to: "/@manage/share-management",
+    role: UserRole.GENERAL,
+    component: lazy(() => import("./share-management/ShareManagement")),
+  },
+  {
+    title: "manage.sidemenu.tenants",
+    icon: IoBusiness,
+    to: "/@manage/tenants",
+    component: lazy(() => import("./tenants/TenantList")),
   },
   {
     title: "manage.sidemenu.users",
@@ -205,12 +239,5 @@ export const side_menu_items: SideMenuItem[] = [
     to: "https://doc.oplist.org",
     role: UserRole.GUEST,
     external: true,
-  },
-  {
-    title: "manage.sidemenu.home",
-    icon: IoHome,
-    to: "/",
-    role: UserRole.GUEST,
-    refresh: true,
   },
 ]

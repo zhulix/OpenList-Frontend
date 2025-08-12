@@ -36,6 +36,8 @@ export const Right = () => {
           <RightIcon
             class="toolbar-toggle"
             as={CgMoreO}
+            tips="more"
+            alwaysShowTooltip={true}
             onClick={() => {
               onToggle()
             }}
@@ -63,6 +65,7 @@ export const Right = () => {
               <RightIcon
                 as={RiSystemRefreshLine}
                 tips="refresh"
+                alwaysShowTooltip={true}
                 onClick={() => {
                   refresh(undefined, true)
                 }}
@@ -70,6 +73,7 @@ export const Right = () => {
               <RightIcon
                 as={operations.new_file.icon}
                 tips="new_file"
+                alwaysShowTooltip={true}
                 onClick={() => {
                   bus.emit("tool", "new_file")
                 }}
@@ -78,6 +82,7 @@ export const Right = () => {
                 as={operations.mkdir.icon}
                 p="$1_5"
                 tips="mkdir"
+                alwaysShowTooltip={true}
                 onClick={() => {
                   bus.emit("tool", "mkdir")
                 }}
@@ -85,6 +90,7 @@ export const Right = () => {
               <RightIcon
                 as={operations.recursive_move.icon}
                 tips="recursive_move"
+                alwaysShowTooltip={true}
                 onClick={() => {
                   bus.emit("tool", "recursiveMove")
                 }}
@@ -92,6 +98,7 @@ export const Right = () => {
               <RightIcon
                 as={operations.remove_empty_directory.icon}
                 tips="remove_empty_directory"
+                alwaysShowTooltip={true}
                 onClick={() => {
                   bus.emit("tool", "removeEmptyDirectory")
                 }}
@@ -99,6 +106,7 @@ export const Right = () => {
               <RightIcon
                 as={operations.batch_rename.icon}
                 tips="batch_rename"
+                alwaysShowTooltip={true}
                 onClick={() => {
                   selectAll(true)
                   bus.emit("tool", "batchRename")
@@ -107,6 +115,7 @@ export const Right = () => {
               <RightIcon
                 as={AiOutlineCloudUpload}
                 tips="upload"
+                alwaysShowTooltip={true}
                 onClick={() => {
                   bus.emit("tool", "upload")
                 }}
@@ -117,6 +126,7 @@ export const Right = () => {
                 as={IoMagnetOutline}
                 pl="0"
                 tips="offline_download"
+                alwaysShowTooltip={true}
                 onClick={() => {
                   bus.emit("tool", "offline_download")
                 }}
@@ -126,6 +136,7 @@ export const Right = () => {
               <RightIcon
                 as={BiSolidBookContent}
                 tips="toggle_markdown_toc"
+                alwaysShowTooltip={true}
                 onClick={() => {
                   setTocDisabled((disabled) => !disabled)
                 }}
@@ -134,17 +145,24 @@ export const Right = () => {
             <RightIcon
               tips="toggle_checkbox"
               as={TbCheckbox}
+              alwaysShowTooltip={true}
               onClick={toggleCheckbox}
             />
             <RightIcon
               as={AiOutlineSetting}
               tips="local_settings"
+              alwaysShowTooltip={true}
               onClick={() => {
                 bus.emit("tool", "local_settings")
               }}
             />
           </VStack>
-          <RightIcon tips="more" as={CgMoreO} onClick={onToggle} />
+          <RightIcon
+            tips="more"
+            as={CgMoreO}
+            alwaysShowTooltip={true}
+            onClick={onToggle}
+          />
         </VStack>
       </Show>
     </Box>

@@ -17,10 +17,12 @@ import {
 import { TiThMenu } from "solid-icons/ti"
 import { IoExit } from "solid-icons/io"
 import { SwitchColorMode, SwitchLanguageWhite } from "~/components"
+import TenantSelector from "~/components/TenantSelector"
 import { useFetch, useRouter, useT } from "~/hooks"
 import { SideMenu } from "./SideMenu"
 import { side_menu_items } from "./sidemenu_items"
 import { changeToken, handleResp, notify, r } from "~/utils"
+import { resetTenantState } from "~/store/tenant"
 import { PResp } from "~/types"
 const { isOpen, onOpen, onClose } = createDisclosure()
 const [logOutReqLoading, logOutReq] = useFetch(
@@ -33,6 +35,7 @@ const Header = () => {
   const logOut = async () => {
     handleResp(await logOutReq(), () => {
       changeToken()
+      resetTenantState() // Clear tenant state on logout
       notify.success(t("manage.logout_success"))
       to(`/@login?redirect=${encodeURIComponent(location.pathname)}`)
     })
@@ -71,7 +74,8 @@ const Header = () => {
             {t("manage.title")}
           </Heading>
         </HStack>
-        <HStack spacing="$1">
+        <HStack spacing="$3">
+          <TenantSelector compact showStatus />
           <IconButton
             aria-label="logout"
             icon={<IoExit />}

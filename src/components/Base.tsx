@@ -14,6 +14,8 @@ import {
   SelectOptionText,
   SelectTrigger,
   SelectValue,
+  SelectPlaceholder,
+  HStack,
   Icon,
 } from "@hope-ui/solid"
 import { SwitchColorMode } from "./SwitchColorMode"
@@ -96,10 +98,12 @@ export function SelectWrapper<T extends string | number>(props: {
   options: {
     value: T
     label?: string
+    icon?: any // 图标组件
   }[]
   alwaysShowBorder?: boolean
   size?: "xs" | "sm" | "md" | "lg"
   w?: ComponentProps<typeof SelectTrigger>["w"]
+  placeholder?: string
 }) {
   return (
     <Select size={props.size} value={props.value} onChange={props.onChange}>
@@ -107,6 +111,7 @@ export function SelectWrapper<T extends string | number>(props: {
         borderColor={props.alwaysShowBorder ? "$info5" : undefined}
         w={props.w}
       >
+        <SelectPlaceholder>{props.placeholder}</SelectPlaceholder>
         <SelectValue />
         <SelectIcon />
       </SelectTrigger>
@@ -115,7 +120,12 @@ export function SelectWrapper<T extends string | number>(props: {
           <For each={props.options}>
             {(item) => (
               <SelectOption value={item.value}>
-                <SelectOptionText>{item.label ?? item.value}</SelectOptionText>
+                <HStack spacing="$2" alignItems="center">
+                  <Show when={item.icon}>{item.icon}</Show>
+                  <SelectOptionText>
+                    {item.label ?? item.value}
+                  </SelectOptionText>
+                </HStack>
                 <SelectOptionIndicator />
               </SelectOption>
             )}

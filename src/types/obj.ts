@@ -18,6 +18,7 @@ export interface Obj {
   thumb: string
   type: ObjType
   path: string
+  id: string
 }
 
 export type StoreObj = Obj & {

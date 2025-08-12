@@ -22,7 +22,12 @@ export const StreamUpload: Upload = async (
     Overwrite: overwrite.toString(),
   }
   if (rapid) {
+    // 计算时间日志
+    // TODO 优化计算hash速度
+    let start = new Date().valueOf()
     const { md5, sha1, sha256 } = await calculateHash(file)
+    let end = new Date().valueOf()
+    console.log(`calculate hash time: ${end - start}ms`)
     headers["X-File-Md5"] = md5
     headers["X-File-Sha1"] = sha1
     headers["X-File-Sha256"] = sha256

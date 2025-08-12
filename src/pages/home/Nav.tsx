@@ -58,7 +58,7 @@ export const Nav = () => {
           const href = encodePath(path)
           let text = () => name
           if (text() === "") {
-            text = () => getSetting("home_icon") + t("manage.sidemenu.home")
+            text = () => getSetting("home_icon") + "主页1"
           }
           return (
             <BreadcrumbItem class="nav-item">

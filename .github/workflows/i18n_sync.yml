@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/lang/en/**"
+      - "src/lang/zh-CN/**"
   pull_request:
     paths:
       - ".github/workflows/i18n*.yml"
@@ -46,13 +46,13 @@ jobs:
       - name: Check for changes and stage
         id: verify-changed-files
         run: |
-          cp -f ./backend/lang/*.json ./src/lang/en/ 2>/dev/null || :
-          if git diff --quiet HEAD -- src/lang/en/; then
-            echo "No changes detected in src/lang/en/"
+          cp -f ./backend/lang/*.json ./src/lang/zh-CN/ 2>/dev/null || :
+          if git diff --quiet HEAD -- src/lang/zh-CN/; then
+            echo "No changes detected in src/lang/zh-CN/"
             echo "changed=false" >> $GITHUB_OUTPUT
           else
-            echo "Changes detected in src/lang/en/"
-            git add src/lang/en/
+            echo "Changes detected in src/lang/zh-CN/"
+            git add src/lang/zh-CN/
             echo "changed=true" >> $GITHUB_OUTPUT
           fi
 
