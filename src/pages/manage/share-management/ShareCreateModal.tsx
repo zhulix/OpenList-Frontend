@@ -32,6 +32,7 @@ import {
 import { FILE_TYPE } from "~/utils/share-storage-adapter"
 import { notify } from "~/utils"
 import { selectedObjs } from "~/store"
+import { useRouter } from "~/hooks"
 
 // 从文件路径中提取存储挂载路径
 const extractStoragePath = (filePath: string): string => {
@@ -69,6 +70,7 @@ interface ShareCreateModalProps {
 }
 
 export const ShareCreateModal: Component<ShareCreateModalProps> = (props) => {
+  const { pathname } = useRouter()
   const [loading, setLoading] = createSignal(false)
   const [error, setError] = createSignal<string | null>(null)
 
@@ -283,9 +285,11 @@ export const ShareCreateModal: Component<ShareCreateModalProps> = (props) => {
       const hasDirectories = currentSelectedFiles.some((file) => file.is_dir)
       const fileType = hasDirectories ? FILE_TYPE.DIRECTORY : FILE_TYPE.FILE
 
-      // 构建文件列表对象，包含 id 和 name
+      // 构建文件列表对象，包含 id、name 和 dir
+      const currentPath = props.currentPath || pathname()
       const fidListWithNames = currentSelectedFiles.map((file) => ({
         id: file.id,
+        dir: currentPath, // 使用当前目录路径
         name: file.name,
       }))
 

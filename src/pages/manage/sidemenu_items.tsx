@@ -124,6 +124,7 @@ export const side_menu_items: SideMenuItem[] = [
   {
     title: "manage.sidemenu.tasks",
     icon: OcWorkflow2,
+    defaultOpen: true,
     to: "/@manage/tasks",
     role: UserRole.GENERAL,
     children: [

@@ -46,7 +46,6 @@ export const ManageGridItem = (props: { obj: StoreObj; index: number }) => {
         rounded="$lg"
         transition="all 0.3s"
         _hover={{
-          transform: "scale(1.06)",
           bgColor: hoverColor(),
         }}
         cursor={

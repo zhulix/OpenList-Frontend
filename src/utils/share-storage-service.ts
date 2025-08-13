@@ -43,7 +43,7 @@ export class ShareStorageService {
 
   // 创建分享
   async createShare(shareData: {
-    fid_list: Array<{ id: string; name: string }>
+    fid_list: Array<{ id: string; name: string; dir: string | null }>
     description?: string
     url_type: number
     passcode: string

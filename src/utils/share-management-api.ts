@@ -32,7 +32,7 @@ export interface ShareManagementItem {
 }
 
 export interface ShareManagementCreateRequest {
-  fid_list: Array<{ id: string; name: string }>
+  fid_list: Array<{ id: string; name: string; dir: string | null }>
   req_path: string
   description?: string
   url_type: number

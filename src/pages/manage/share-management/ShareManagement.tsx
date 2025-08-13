@@ -307,7 +307,12 @@ const ShareManagement: Component = () => {
     }
 
     try {
-      await navigator.clipboard.writeText(item.share_url)
+      let linkToCopy = item.share_url
+      // 如果有passcode，拼接到链接后面
+      if (item.passcode) {
+        linkToCopy += `?pwd=${item.passcode}`
+      }
+      await navigator.clipboard.writeText(linkToCopy)
       notify.success("分享链接已复制到剪贴板")
     } catch (err) {
       notify.error("复制失败")

@@ -9,8 +9,6 @@ import {
   SharePageTokenResponse,
   SharePageDetailParams,
   SharePageDetailResponse,
-  SaveSharePageRequest,
-  TaskResponse,
   MySharePageReq,
   MySharePageResp,
   PResp,
@@ -109,27 +107,6 @@ export const getSharePageDetail = (
 ): Promise<PResp<SharePageDetailResponse>> => {
   return r.get("/share/page/detail", {
     params: params,
-    cancelToken: cancelToken,
-  })
-}
-
-// 转存分享文件
-export const saveSharePage = (
-  data: SaveSharePageRequest,
-  cancelToken?: CancelToken,
-): Promise<PResp<TaskResponse>> => {
-  return r.post("/share/page/save", data, {
-    cancelToken: cancelToken,
-  })
-}
-
-// 轮询任务状态
-export const pollTask = (
-  taskId: string,
-  cancelToken?: CancelToken,
-): Promise<PResp<TaskResponse>> => {
-  return r.get("/task/status", {
-    params: { task_id: taskId },
     cancelToken: cancelToken,
   })
 }

@@ -18,6 +18,7 @@ export interface SideMenuItemProps {
   role?: number
   external?: true
   refresh?: true
+  defaultOpen?: boolean
 }
 
 const SideMenuItem = (props: SideMenuItemProps) => {
@@ -84,7 +85,9 @@ const SideMenuItemWithTo = (props: SideMenuItemProps) => {
 
 const SideMenuItemWithChildren = (props: SideMenuItemProps) => {
   const { pathname } = useRouter()
-  const [open, setOpen] = createSignal(pathname().includes(props.to))
+  const [open, setOpen] = createSignal(
+    props.defaultOpen || pathname().includes(props.to),
+  )
   const t = useT()
   return (
     <Box w="$full">
