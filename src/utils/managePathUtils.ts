@@ -150,6 +150,26 @@ export const useManagePath = () => {
 }
 
 /**
+ * Extracts the storage-relative path from an absolute path
+ * @param absolutePath - The absolute path
+ * @returns The path relative to the selected storage
+ */
+export const extractStoragePath = (absolutePath: string): string => {
+  const selectedStorage = getManageSelectedStorage()
+  if (!selectedStorage) {
+    return absolutePath
+  }
+
+  const mountPath = selectedStorage.mount_path
+  if (absolutePath.startsWith(mountPath)) {
+    const relativePath = absolutePath.substring(mountPath.length)
+    return relativePath.startsWith("/") ? relativePath : "/" + relativePath
+  }
+
+  return absolutePath
+}
+
+/**
  * Utility function to join paths safely
  * This is a re-export of the pathJoin utility for convenience
  */

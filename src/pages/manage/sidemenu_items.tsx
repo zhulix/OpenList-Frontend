@@ -26,6 +26,7 @@ import {
   IoMagnetOutline,
   IoBusiness,
   IoShareSocial,
+  IoCloudDownload,
 } from "solid-icons/io"
 import { Component, lazy } from "solid-js"
 import { Group, UserRole } from "~/types"
@@ -190,6 +191,13 @@ export const side_menu_items: SideMenuItem[] = [
     to: "/@manage/share-management",
     role: UserRole.GENERAL,
     component: lazy(() => import("./share-management/ShareManagement")),
+  },
+  {
+    title: "manage.sidemenu.share_transfer",
+    icon: IoCloudDownload,
+    to: "/@manage/share-transfer",
+    role: UserRole.GENERAL,
+    component: lazy(() => import("./share-transfer/ShareTransfer")),
   },
   {
     title: "manage.sidemenu.tenants",
