@@ -281,17 +281,7 @@ const ShareTransfer: Component = () => {
   })
 
   return (
-    <VStack spacing="$4" alignItems="start" w="$full">
-      {/* 页面标题 */}
-      <Box>
-        <Text fontSize="$2xl" fontWeight="$bold" color="$neutral12" mb="$1">
-          批量转存分享
-        </Text>
-        <Text fontSize="$md" color="$neutral11">
-          粘贴包含分享链接的文本，批量转存到指定目录
-        </Text>
-      </Box>
-
+    <VStack spacing="$2" alignItems="start" w="$full">
       {/* 错误提示 */}
       <Show when={error()}>
         <Alert status="danger">
@@ -313,402 +303,348 @@ const ShareTransfer: Component = () => {
       </Show>
 
       {/* 创建转存任务区域 */}
-      <Box
-        p="$4"
-        borderWidth="1px"
-        borderColor="$neutral7"
-        borderRadius="$lg"
-        bg={cardBg()}
-        w="$full"
-      >
-        <VStack spacing="$4" alignItems="stretch">
-          <HStack spacing="$2" alignItems="center">
-            <Text fontSize="$lg" fontWeight="$semibold" color="$neutral12">
-              创建转存任务
-            </Text>
-            <Tooltip label="支持夸克、百度、PikPak等网盘分享链接">
-              <Box color="$info9" cursor="help">
-                <BsInfoCircle size={16} />
-              </Box>
-            </Tooltip>
-          </HStack>
+      <HStack spacing="$2">
+        <Text fontSize="$lg" fontWeight="$semibold">
+          创建转存任务
+        </Text>
+        <Tooltip label="支持夸克、百度、PikPak等网盘分享链接">
+          <Box color="$info9" cursor="help">
+            <BsInfoCircle size={16} />
+          </Box>
+        </Tooltip>
+      </HStack>
 
-          {/* 输入分享文本 */}
-          <VStack spacing="$3" alignItems="stretch">
-            <Text fontSize="$md" fontWeight="$medium" color="$neutral12">
-              分享链接文本
-            </Text>
-            <Textarea
-              placeholder={`粘贴包含分享链接的文本，例如：
+      {/* 输入分享文本 */}
+      <VStack spacing="$2" alignItems="stretch" w="$full">
+        <Text fontSize="$sm" fontWeight="$medium">
+          分享链接文本
+        </Text>
+        <Textarea
+          placeholder={`粘贴包含分享链接的文本，例如：
 「2025年软件合集」
 链接：https://pan.quark.cn/s/xxx
 
 「学习资料」
 链接：https://pan.baidu.com/s/xxx`}
-              value={shareText()}
-              onInput={(e) => setShareText(e.currentTarget.value)}
-              rows={6}
-              resize="vertical"
-            />
-            <HStack
-              spacing="$2"
-              justifyContent="space-between"
-              alignItems="center"
-            >
-              <Button
-                size="sm"
-                onClick={handleParseLinks}
-                disabled={!shareText().trim()}
-                colorScheme="primary"
-                variant="outline"
-              >
-                解析链接
-              </Button>
-              <Text fontSize="$xs" color="$neutral11">
-                支持夸克、百度、PikPak等网盘分享链接
-              </Text>
-            </HStack>
-          </VStack>
-
-          {/* 解析结果 */}
-          <Show when={parsedLinks().length > 0}>
-            <VStack spacing="$2" alignItems="stretch">
-              <HStack spacing="$2" alignItems="center">
-                <Text fontSize="$md" fontWeight="$medium">
-                  解析结果
-                </Text>
-                <Badge colorScheme="success">
-                  {parsedLinks().length} 个链接
-                </Badge>
-              </HStack>
-              <Box
-                maxH="200px"
-                overflowY="auto"
-                borderWidth="1px"
-                borderColor="$neutral6"
-                borderRadius="$md"
-                p="$2"
-                bg="$neutral2"
-              >
-                <For each={parsedLinks()}>
-                  {(link, index) => (
-                    <HStack
-                      spacing="$2"
-                      p="$2"
-                      borderRadius="$sm"
-                      bg={index() % 2 === 0 ? "$neutral3" : "transparent"}
-                    >
-                      <Badge
-                        colorScheme={
-                          link.driver_type === "unknown" ? "danger" : "info"
-                        }
-                        size="sm"
-                      >
-                        {getDriverTypeText(link.driver_type)}
-                      </Badge>
-                      <Text fontSize="$sm" flex="1" noOfLines={1}>
-                        {link.title || `分享链接 ${index() + 1}`}
-                      </Text>
-                      <Text
-                        fontSize="$xs"
-                        color="$neutral11"
-                        noOfLines={1}
-                        maxW="200px"
-                      >
-                        {link.url}
-                      </Text>
-                    </HStack>
-                  )}
-                </For>
-              </Box>
-            </VStack>
-          </Show>
-
-          {/* 选择保存目录 */}
-          <VStack spacing="$4" align="stretch">
-            <Text fontSize="$lg" fontWeight="$semibold" color="$neutral12">
-              保存目录
-            </Text>
-            <DirectorySelector
-              value={selectedDirectory()}
-              onChange={setSelectedDirectory}
-            />
-          </VStack>
-
-          {/* 创建按钮 */}
-          <VStack spacing="$4" align="stretch">
-            <Button
-              colorScheme="primary"
-              loading={loading()}
-              disabled={
-                parsedLinks().length === 0 ||
-                !selectedDirectory() ||
-                !hasManageStorageSelected()
-              }
-              onClick={handleCreateTransferTasks}
-              size="lg"
-              py="$4"
-              fontSize="$lg"
-              fontWeight="$semibold"
-            >
-              创建转存任务
-            </Button>
-            <Text fontSize="$sm" color="$neutral10" textAlign="center">
-              将为每个分享链接创建一个转存任务
-            </Text>
-          </VStack>
-        </VStack>
-      </Box>
-
-      {/* 任务管理区域 */}
-      <Box
-        p="$6"
-        borderWidth="1px"
-        borderColor="$neutral6"
-        borderRadius="$xl"
-        bg={cardBg}
-        shadow="$sm"
-      >
-        <VStack spacing="$6" align="stretch">
-          {/* 工具栏 */}
-          <HStack
-            spacing="$4"
-            justify="space-between"
-            wrap="wrap"
-            align="center"
+          value={shareText()}
+          onInput={(e) => setShareText(e.currentTarget.value)}
+          rows={6}
+          resize="vertical"
+        />
+        <HStack spacing="$2" justifyContent="space-between">
+          <Button
+            size="sm"
+            onClick={handleParseLinks}
+            disabled={!shareText().trim()}
           >
-            <HStack spacing="$4" align="center">
-              <Text fontSize="$xl" fontWeight="$bold" color="$neutral12">
-                转存任务
-              </Text>
-              <Badge colorScheme="info" size="lg" px="$3" py="$1">
-                {totalItems()} 个任务
-              </Badge>
-            </HStack>
-            <HStack spacing="$3" wrap="wrap">
-              <Select
-                value={statusFilter()}
-                onChange={setStatusFilter}
-                size="md"
-                w="140px"
-              >
-                <SelectTrigger>
-                  <SelectPlaceholder>状态筛选</SelectPlaceholder>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectListbox>
-                    <SelectOption value="">
-                      <SelectOptionText>全部</SelectOptionText>
-                      <SelectOptionIndicator />
-                    </SelectOption>
-                    <SelectOption value="pending">
-                      <SelectOptionText>等待中</SelectOptionText>
-                      <SelectOptionIndicator />
-                    </SelectOption>
-                    <SelectOption value="completed">
-                      <SelectOptionText>已完成</SelectOptionText>
-                      <SelectOptionIndicator />
-                    </SelectOption>
-                    <SelectOption value="failed">
-                      <SelectOptionText>失败</SelectOptionText>
-                      <SelectOptionIndicator />
-                    </SelectOption>
-                  </SelectListbox>
-                </SelectContent>
-              </Select>
-              <Button
-                size="md"
-                variant="outline"
-                leftIcon={<RiSystemRefreshLine />}
-                onClick={loadTransferTasks}
-                loading={loading()}
-                px="$4"
-              >
-                刷新
-              </Button>
-              <Button
-                size="md"
-                colorScheme="success"
-                leftIcon={<BsPlay />}
-                onClick={handleExecuteTasks}
-                loading={executing()}
-                px="$4"
-              >
-                执行任务
-              </Button>
-            </HStack>
-          </HStack>
+            解析链接
+          </Button>
+          <Text fontSize="$xs" color="$neutral11">
+            支持夸克、百度、PikPak等网盘分享链接
+          </Text>
+        </HStack>
+      </VStack>
 
-          {/* 任务列表 */}
+      {/* 解析结果 */}
+      <Show when={parsedLinks().length > 0}>
+        <VStack spacing="$2" alignItems="stretch" w="$full">
+          <HStack spacing="$2">
+            <Text fontSize="$sm" fontWeight="$medium">
+              解析结果
+            </Text>
+            <Badge colorScheme="success">{parsedLinks().length} 个链接</Badge>
+          </HStack>
           <Box
-            bg={cardBg}
-            borderRadius="$xl"
+            maxH="200px"
+            overflowY="auto"
             borderWidth="1px"
             borderColor="$neutral6"
-            overflow="hidden"
+            borderRadius="$sm"
+            p="$2"
+            bg="$neutral2"
           >
-            <Show
-              when={!loading()}
-              fallback={
-                <Box textAlign="center" py="$12">
-                  <Spinner size="xl" />
-                  <Text mt="$4" fontSize="$lg" color="$neutral11">
-                    加载中...
+            <For each={parsedLinks()}>
+              {(link, index) => (
+                <HStack
+                  spacing="$2"
+                  p="$2"
+                  borderRadius="$sm"
+                  bg={index() % 2 === 0 ? "$neutral3" : "transparent"}
+                >
+                  <Badge
+                    colorScheme={
+                      link.driver_type === "unknown" ? "danger" : "info"
+                    }
+                  >
+                    {getDriverTypeText(link.driver_type)}
+                  </Badge>
+                  <Text fontSize="$sm" flex="1" noOfLines={1}>
+                    {link.title || `分享链接 ${index() + 1}`}
                   </Text>
-                </Box>
-              }
-            >
-              <Show
-                when={transferTasks().length > 0}
-                fallback={
-                  <Box textAlign="center" py="$12">
-                    <Text color="$neutral11" fontSize="$lg">
-                      暂无转存任务
-                    </Text>
-                    <Text color="$neutral9" fontSize="$md" mt="$2">
-                      创建转存任务后将在这里显示
-                    </Text>
-                  </Box>
-                }
-              >
-                <Table>
-                  <Thead>
-                    <Tr>
-                      <Th>标题</Th>
-                      <Th>驱动</Th>
-                      <Th>分享链接</Th>
-                      <Th>目标路径</Th>
-                      <Th>状态</Th>
-                      <Th>进度</Th>
-                      <Th>创建时间</Th>
-                      <Th>操作</Th>
-                    </Tr>
-                  </Thead>
-                  <Tbody>
-                    <For each={transferTasks()}>
-                      {(task) => (
-                        <Tr>
-                          <Td>
-                            <Text noOfLines={1} maxW="150px">
-                              {task.title}
-                            </Text>
-                          </Td>
-                          <Td>
-                            <Badge size="sm" colorScheme="info">
-                              {getDriverTypeText(task.driver_type)}
-                            </Badge>
-                          </Td>
-                          <Td>
-                            <Text
-                              fontSize="$xs"
-                              color="$neutral11"
-                              noOfLines={1}
-                              maxW="120px"
-                            >
-                              {task.share_url}
-                            </Text>
-                          </Td>
-                          <Td>
-                            <Text fontSize="$sm" noOfLines={1} maxW="120px">
-                              {task.target_path}
-                            </Text>
-                          </Td>
-                          <Td>
-                            <Badge
-                              colorScheme={getStatusColor(task.status)}
-                              size="sm"
-                            >
-                              {getStatusText(task.status)}
-                            </Badge>
-                          </Td>
-                          <Td>
-                            <Show
-                              when={
-                                task.status === "pending" && task.progress > 0
-                              }
-                              fallback={
-                                <Text fontSize="$sm">
-                                  {task.status === "completed"
-                                    ? "100%"
-                                    : task.status === "failed"
-                                      ? "失败"
-                                      : "-"}
-                                </Text>
-                              }
-                            >
-                              <VStack spacing="$1" align="stretch" w="60px">
-                                <Progress value={task.progress} size="sm" />
-                                <Text fontSize="$xs" textAlign="center">
-                                  {task.progress}%
-                                </Text>
-                              </VStack>
-                            </Show>
-                          </Td>
-                          <Td>
-                            <Text fontSize="$sm">
-                              {new Date(task.created_at).toLocaleDateString()}
-                            </Text>
-                          </Td>
-                          <Td>
-                            <HStack spacing="$1">
-                              <Tooltip label="查看详情">
-                                <IconButton
-                                  aria-label="查看详情"
-                                  icon={<BsEye />}
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => handleViewTaskDetail(task)}
-                                />
-                              </Tooltip>
-                              <Tooltip label="删除任务">
-                                <IconButton
-                                  aria-label="删除任务"
-                                  icon={<BsTrash />}
-                                  size="sm"
-                                  variant="ghost"
-                                  colorScheme="danger"
-                                  onClick={() => handleDeleteTask(task.task_id)}
-                                />
-                              </Tooltip>
-                            </HStack>
-                          </Td>
-                        </Tr>
-                      )}
-                    </For>
-                  </Tbody>
-                </Table>
-              </Show>
-            </Show>
+                  <Text
+                    fontSize="$xs"
+                    color="$neutral11"
+                    noOfLines={1}
+                    maxW="200px"
+                  >
+                    {link.url}
+                  </Text>
+                </HStack>
+              )}
+            </For>
           </Box>
-
-          {/* 分页 */}
-          <Show when={totalItems() > pageSize()}>
-            <HStack spacing="$2" justify="center" wrap="wrap">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={currentPage() === 1}
-                onClick={() => setCurrentPage(currentPage() - 1)}
-              >
-                上一页
-              </Button>
-              <Text fontSize="$sm">
-                第 {currentPage()} 页，共 {Math.ceil(totalItems() / pageSize())}{" "}
-                页
-              </Text>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={currentPage() >= Math.ceil(totalItems() / pageSize())}
-                onClick={() => setCurrentPage(currentPage() + 1)}
-              >
-                下一页
-              </Button>
-            </HStack>
-          </Show>
         </VStack>
+      </Show>
+
+      {/* 选择保存目录 */}
+      <VStack spacing="$2" alignItems="stretch" w="$full">
+        <Text fontSize="$sm" fontWeight="$medium">
+          保存目录
+        </Text>
+        <DirectorySelector
+          value={selectedDirectory()}
+          onChange={setSelectedDirectory}
+        />
+      </VStack>
+
+      {/* 创建按钮 */}
+      <HStack spacing="$2" justifyContent="space-between" w="$full">
+        <Button
+          colorScheme="primary"
+          loading={loading()}
+          disabled={
+            parsedLinks().length === 0 ||
+            !selectedDirectory() ||
+            !hasManageStorageSelected()
+          }
+          onClick={handleCreateTransferTasks}
+        >
+          创建转存任务
+        </Button>
+        <Text fontSize="$xs" color="$neutral11">
+          将为每个分享链接创建一个转存任务
+        </Text>
+      </HStack>
+
+      {/* 任务管理区域 */}
+      <HStack spacing="$2" justifyContent="space-between" w="$full" wrap="wrap">
+        <HStack spacing="$2">
+          <Text fontSize="$lg" fontWeight="$semibold">
+            转存任务
+          </Text>
+          <Badge colorScheme="info">{totalItems()}</Badge>
+        </HStack>
+        <HStack spacing="$2" wrap="wrap">
+          <Select
+            value={statusFilter()}
+            onChange={setStatusFilter}
+            size="sm"
+            w="120px"
+          >
+            <SelectTrigger>
+              <SelectPlaceholder>状态筛选</SelectPlaceholder>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectListbox>
+                <SelectOption value="">
+                  <SelectOptionText>全部</SelectOptionText>
+                  <SelectOptionIndicator />
+                </SelectOption>
+                <SelectOption value="pending">
+                  <SelectOptionText>等待中</SelectOptionText>
+                  <SelectOptionIndicator />
+                </SelectOption>
+                <SelectOption value="completed">
+                  <SelectOptionText>已完成</SelectOptionText>
+                  <SelectOptionIndicator />
+                </SelectOption>
+                <SelectOption value="failed">
+                  <SelectOptionText>失败</SelectOptionText>
+                  <SelectOptionIndicator />
+                </SelectOption>
+              </SelectListbox>
+            </SelectContent>
+          </Select>
+          <Button
+            size="sm"
+            variant="outline"
+            leftIcon={<RiSystemRefreshLine />}
+            onClick={loadTransferTasks}
+            loading={loading()}
+          >
+            刷新
+          </Button>
+          <Button
+            size="sm"
+            colorScheme="success"
+            leftIcon={<BsPlay />}
+            onClick={handleExecuteTasks}
+            loading={executing()}
+          >
+            执行任务
+          </Button>
+        </HStack>
+      </HStack>
+
+      {/* 任务列表 */}
+      <Box
+        bg={cardBg()}
+        borderRadius="$md"
+        borderWidth="1px"
+        borderColor="$neutral7"
+        w="$full"
+        overflowX="auto"
+      >
+        <Show
+          when={!loading()}
+          fallback={
+            <Box textAlign="center" py="$8">
+              <Spinner size="lg" />
+              <Text mt="$2">加载中...</Text>
+            </Box>
+          }
+        >
+          <Show
+            when={transferTasks().length > 0}
+            fallback={
+              <Box textAlign="center" py="$8">
+                <Text color="$neutral11">暂无转存任务</Text>
+              </Box>
+            }
+          >
+            <Table>
+              <Thead>
+                <Tr>
+                  <Th>标题</Th>
+                  <Th>驱动</Th>
+                  <Th>分享链接</Th>
+                  <Th>目标路径</Th>
+                  <Th>状态</Th>
+                  <Th>进度</Th>
+                  <Th>创建时间</Th>
+                  <Th>操作</Th>
+                </Tr>
+              </Thead>
+              <Tbody>
+                <For each={transferTasks()}>
+                  {(task) => (
+                    <Tr>
+                      <Td>
+                        <Text noOfLines={1} maxW="150px">
+                          {task.title}
+                        </Text>
+                      </Td>
+                      <Td>
+                        <Badge size="sm" colorScheme="info">
+                          {getDriverTypeText(task.driver_type)}
+                        </Badge>
+                      </Td>
+                      <Td>
+                        <Text
+                          fontSize="$xs"
+                          color="$neutral11"
+                          noOfLines={1}
+                          maxW="120px"
+                        >
+                          {task.share_url}
+                        </Text>
+                      </Td>
+                      <Td>
+                        <Text fontSize="$sm" noOfLines={1} maxW="120px">
+                          {task.target_path}
+                        </Text>
+                      </Td>
+                      <Td>
+                        <Badge
+                          colorScheme={getStatusColor(task.status)}
+                          size="sm"
+                        >
+                          {getStatusText(task.status)}
+                        </Badge>
+                      </Td>
+                      <Td>
+                        <Show
+                          when={task.status === "pending" && task.progress > 0}
+                          fallback={
+                            <Text fontSize="$sm">
+                              {task.status === "completed"
+                                ? "100%"
+                                : task.status === "failed"
+                                  ? "失败"
+                                  : "-"}
+                            </Text>
+                          }
+                        >
+                          <VStack spacing="$1" alignItems="stretch" w="60px">
+                            <Progress value={task.progress} size="sm" />
+                            <Text fontSize="$xs" textAlign="center">
+                              {task.progress}%
+                            </Text>
+                          </VStack>
+                        </Show>
+                      </Td>
+                      <Td>
+                        <Text fontSize="$sm">
+                          {new Date(task.created_at).toLocaleDateString()}
+                        </Text>
+                      </Td>
+                      <Td>
+                        <HStack spacing="$1">
+                          <Tooltip label="查看详情">
+                            <IconButton
+                              aria-label="查看详情"
+                              icon={<BsEye />}
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleViewTaskDetail(task)}
+                            />
+                          </Tooltip>
+                          <Tooltip label="删除任务">
+                            <IconButton
+                              aria-label="删除任务"
+                              icon={<BsTrash />}
+                              size="sm"
+                              variant="ghost"
+                              colorScheme="danger"
+                              onClick={() => handleDeleteTask(task.task_id)}
+                            />
+                          </Tooltip>
+                        </HStack>
+                      </Td>
+                    </Tr>
+                  )}
+                </For>
+              </Tbody>
+            </Table>
+          </Show>
+        </Show>
       </Box>
+
+      {/* 分页 */}
+      <Show when={totalItems() > pageSize()}>
+        <HStack spacing="$2" justifyContent="center" wrap="wrap">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={currentPage() === 1}
+            onClick={() => setCurrentPage(currentPage() - 1)}
+          >
+            上一页
+          </Button>
+          <Text fontSize="$sm">
+            第 {currentPage()} 页，共 {Math.ceil(totalItems() / pageSize())} 页
+          </Text>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={currentPage() >= Math.ceil(totalItems() / pageSize())}
+            onClick={() => setCurrentPage(currentPage() + 1)}
+          >
+            下一页
+          </Button>
+        </HStack>
+      </Show>
 
       {/* 任务详情模态框 */}
       <Show when={selectedTask()}>
