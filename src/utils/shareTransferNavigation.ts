@@ -8,6 +8,7 @@ import {
   loadManageStorages,
   getManageSelectedStorage,
   setManageSelectedStorage,
+  getManageStorages,
 } from "~/utils/manageStorageUtils"
 import { getDriverName } from "./manageStorageUtils"
 
@@ -15,7 +16,7 @@ import { getDriverName } from "./manageStorageUtils"
  * Navigation utility for target paths from ShareTransfer
  * Handles navigating to specific folder locations in the home page
  */
-export const navigateToTargetPath = (targetPath: string) => {
+export const navigateToTargetPath = async (targetPath: string) => {
   try {
     // Parse the target path
     const parsed = parseTargetPath(targetPath)
@@ -25,8 +26,11 @@ export const navigateToTargetPath = (targetPath: string) => {
       return
     }
 
-    // Load storages if not already loaded
-    loadManageStorages()
+    // Load storages if not already loaded - wait for completion
+    const currentStorages = getManageStorages()
+    if (currentStorages.length === 0) {
+      await loadManageStorages()
+    }
 
     // Find the target storage by drive account (mount path)
     const targetMountPath = `/${parsed.driveAccount}`
@@ -54,8 +58,6 @@ export const navigateToTargetPath = (targetPath: string) => {
 
     // Navigate to home page using bus event system
     bus.emit("to", "/@manage/home")
-
-    notify.success(`正在导航到: ${fullPath}`)
   } catch (error) {
     console.error("Navigation error:", error)
     notify.error("导航失败，请检查路径是否正确")

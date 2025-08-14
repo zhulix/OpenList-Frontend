@@ -1,4 +1,4 @@
-import { Component, createSignal, createEffect, For, Show } from "solid-js"
+import { Component, createSignal, For, Show } from "solid-js"
 import {
   VStack,
   HStack,
@@ -26,6 +26,7 @@ import {
   hasManageStorageSelected,
   extractStoragePath,
 } from "~/utils/managePathUtils"
+import { getManageSelectedStorage } from "~/utils/manageStorageUtils"
 import axios from "axios"
 
 interface DirectorySelectorProps {
@@ -109,21 +110,32 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
     loadDirectories("/")
   }
 
+  // 检查当前路径是否为根目录（不可选择）
+  const isRootDirectory = () => {
+    const selectedStorage = getManageSelectedStorage()
+    if (!selectedStorage) return true
+
+    // 如果当前路径等于存储的挂载路径，则为根目录
+    return currentPath() === selectedStorage.mount_path || currentPath() === "/"
+  }
+
   // 选择当前目录
   const selectCurrentDirectory = () => {
+    // 禁止选择根目录
+    if (isRootDirectory()) {
+      notify.error("不能选择根目录作为保存位置，请选择子目录")
+      return
+    }
+
     const pathParts = currentPath().split("/").filter(Boolean)
     const reqPath = extractStoragePath(currentPath())
 
     // 查找当前目录对应的ID
-    // 如果是根目录，使用特殊的根目录ID
-    let dirId = "0" // 默认根目录ID
+    let dirId = currentPath() // 使用路径作为ID
     let dirName = "根目录"
 
     if (pathParts.length > 0) {
       dirName = pathParts[pathParts.length - 1]
-      // 这里需要从父目录的列表中找到当前目录的ID
-      // 由于我们没有父目录信息，暂时使用路径作为ID
-      dirId = currentPath()
     }
 
     setSelectedDir({
@@ -173,7 +185,7 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
         onClick={handleOpen}
         _hover={{
           borderColor: "$primary8",
-          bg: "$primary1",
+          backgroundColor: "$primary1",
         }}
         bg={cardBg()}
         transition="all 0.2s"
@@ -286,30 +298,51 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
                 p="$3"
                 borderWidth="1px"
                 borderColor={
-                  selectedDir()?.path === currentPath()
-                    ? "$primary8"
-                    : "$neutral6"
+                  isRootDirectory()
+                    ? "$neutral5"
+                    : selectedDir()?.path === currentPath()
+                      ? "$primary8"
+                      : "$neutral6"
                 }
                 borderRadius="$md"
-                cursor="pointer"
-                onClick={selectCurrentDirectory}
+                cursor={isRootDirectory() ? "not-allowed" : "pointer"}
+                onClick={isRootDirectory() ? undefined : selectCurrentDirectory}
                 bg={
-                  selectedDir()?.path === currentPath() ? "$primary3" : cardBg()
+                  isRootDirectory()
+                    ? "$neutral2"
+                    : selectedDir()?.path === currentPath()
+                      ? "$primary3"
+                      : cardBg()
                 }
-                _hover={{
-                  bg:
-                    selectedDir()?.path === currentPath()
-                      ? "$primary4"
-                      : "$neutral4",
-                }}
+                _hover={
+                  isRootDirectory()
+                    ? {}
+                    : {
+                        backgroundColor:
+                          selectedDir()?.path === currentPath()
+                            ? "$primary4"
+                            : "$neutral4",
+                      }
+                }
+                opacity={isRootDirectory() ? 0.6 : 1}
               >
                 <HStack spacing="$2">
                   <BsFolder />
-                  <Text fontWeight="$medium">选择当前目录</Text>
+                  <Text
+                    fontWeight="$medium"
+                    color={isRootDirectory() ? "$neutral9" : "inherit"}
+                  >
+                    {isRootDirectory() ? "根目录（不可选择）" : "选择当前目录"}
+                  </Text>
                   <Text fontSize="$sm" color="$neutral11">
                     ({currentPath()})
                   </Text>
                 </HStack>
+                <Show when={isRootDirectory()}>
+                  <Text fontSize="$xs" color="$neutral9" mt="$1">
+                    请选择子目录作为保存位置
+                  </Text>
+                </Show>
               </Box>
 
               {/* 目录列表 */}
@@ -350,7 +383,7 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
                             borderRadius="$md"
                             cursor="pointer"
                             onClick={() => enterDirectory(dir)}
-                            _hover={{ bg: "$neutral4" }}
+                            _hover={{ backgroundColor: "$neutral4" }}
                             bg={cardBg()}
                           >
                             <HStack spacing="$2">

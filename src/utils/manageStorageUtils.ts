@@ -104,6 +104,7 @@ export const getDriverIcon = (driver?: string) => {
 
   switch (driver) {
     case "Quark":
+    case "quark":
     case "QuarkOpen":
     case "QuarkTV":
     case "UC":
@@ -111,6 +112,8 @@ export const getDriverIcon = (driver?: string) => {
     case "quark_uc":
       return Quark({ size: 16 })
     case "BaiduNetdisk":
+    case "baidu_netdisk":
+    case "baidu":
       return BaiduNetdisk({ size: 16 })
     case "Thunder":
     case "ThunderBrowser":
@@ -135,6 +138,7 @@ export const getDriverName = (driver?: string): string => {
 
   switch (driver) {
     case "Quark":
+    case "quark":
     case "QuarkOpen":
     case "QuarkTV":
     case "quark_uc":
@@ -142,6 +146,8 @@ export const getDriverName = (driver?: string): string => {
     case "UC":
       return "UC"
     case "BaiduNetdisk":
+    case "baidu_netdisk":
+    case "baidu":
       return "百度网盘"
     case "Thunder":
     case "ThunderBrowser":

@@ -19,7 +19,6 @@ import {
   AlertIcon,
   AlertTitle,
   AlertDescription,
-  Textarea,
   Select,
   SelectTrigger,
   SelectPlaceholder,
@@ -32,18 +31,10 @@ import {
   Progress,
   createDisclosure,
   Tooltip,
-  Input,
 } from "@hope-ui/solid"
-import {
-  BsPlay,
-  BsTrash,
-  BsEye,
-  BsInfoCircle,
-  BsCheck,
-  BsX,
-} from "solid-icons/bs"
+import { BsPlay, BsTrash, BsEye } from "solid-icons/bs"
 import { RiSystemRefreshLine } from "solid-icons/ri"
-import { useT } from "~/hooks"
+
 import { notify } from "~/utils"
 import { hasManageStorageSelected } from "~/utils/managePathUtils"
 import { getDriverIcon, getDriverName } from "~/utils/manageStorageUtils"
@@ -53,41 +44,28 @@ import {
 } from "~/utils/shareTransferNavigation"
 import { ClickablePath } from "~/components/ClickablePath"
 import {
-  batchShareTransfer,
   getShareTransferTasks,
   executePendingTransferTasks,
   deleteShareTransferTask,
-  parseShareLinks,
 } from "~/utils/share-transfer-api"
-import {
-  ShareTransferTask,
-  ParsedShareLink,
-  DirectorySelection,
-} from "~/types/share-transfer"
-import { DirectorySelector } from "./DirectorySelector"
+import { ShareTransferTask } from "~/types/share-transfer"
 import { TransferTaskDetail } from "./TransferTaskDetail"
+import { ShareTransferOperationsToolbar } from "./ShareTransferOperationsToolbar"
 
 const ShareTransfer: Component = () => {
-  const t = useT()
   const cardBg = useColorModeValue("white", "$neutral3")
 
   // 状态管理
-  const [shareText, setShareText] = createSignal("")
-  const [parsedLinks, setParsedLinks] = createSignal<ParsedShareLink[]>([])
-  const [selectedDirectory, setSelectedDirectory] =
-    createSignal<DirectorySelection | null>(null)
   const [transferTasks, setTransferTasks] = createSignal<ShareTransferTask[]>(
     [],
   )
   const [loading, setLoading] = createSignal(false)
   const [executing, setExecuting] = createSignal(false)
   const [error, setError] = createSignal<string | null>(null)
-  const [editingTaskId, setEditingTaskId] = createSignal<string | null>(null)
-  const [editingUrl, setEditingUrl] = createSignal("")
 
   // 分页状态
   const [currentPage, setCurrentPage] = createSignal(1)
-  const [pageSize, setPageSize] = createSignal(20)
+  const [pageSize] = createSignal(20)
   const [totalItems, setTotalItems] = createSignal(0)
 
   // 过滤状态
@@ -101,77 +79,6 @@ const ShareTransfer: Component = () => {
   } = createDisclosure()
   const [selectedTask, setSelectedTask] =
     createSignal<ShareTransferTask | null>(null)
-
-  // 解析分享链接
-  const handleParseLinks = () => {
-    const text = shareText().trim()
-    if (!text) {
-      notify.error("请输入分享链接文本")
-      return
-    }
-
-    const links = parseShareLinks(text)
-    if (links.length === 0) {
-      notify.error("未找到有效的分享链接")
-      return
-    }
-
-    setParsedLinks(links)
-    notify.success(`解析到 ${links.length} 个分享链接`)
-  }
-
-  // 创建批量转存任务
-  const handleCreateTransferTasks = async () => {
-    if (!hasManageStorageSelected()) {
-      notify.error("请先在文件管理中选择存储")
-      return
-    }
-
-    const links = parsedLinks()
-    const directory = selectedDirectory()
-
-    if (links.length === 0) {
-      notify.error("请先解析分享链接")
-      return
-    }
-
-    if (!directory) {
-      notify.error("请选择保存目录")
-      return
-    }
-
-    setLoading(true)
-    setError(null)
-
-    try {
-      const response = await batchShareTransfer({
-        links: links.map((link) => ({
-          url: link.url,
-        })),
-        target: {
-          req_path: directory.req_path,
-          save_path: directory.path,
-          dir_id: directory.id,
-        },
-      })
-
-      if (response.code === 200) {
-        notify.success(`成功创建 ${response.data.total} 个转存任务`)
-        setShareText("")
-        setParsedLinks([])
-        setSelectedDirectory(null)
-        await loadTransferTasks()
-      } else {
-        throw new Error(response.message)
-      }
-    } catch (err: any) {
-      const errorMsg = err.message || "创建转存任务失败"
-      setError(errorMsg)
-      notify.error(errorMsg)
-    } finally {
-      setLoading(false)
-    }
-  }
 
   // 执行转存任务
   const handleExecuteTasks = async () => {
@@ -229,31 +136,8 @@ const ShareTransfer: Component = () => {
     }
   }
 
-  // 开始编辑分享链接
-  const startEditingUrl = (taskId: string, currentUrl: string) => {
-    setEditingTaskId(taskId)
-    setEditingUrl(currentUrl)
-  }
-
-  // 保存编辑的分享链接
-  const saveEditedUrl = (taskId: string) => {
-    const task = transferTasks().find((t) => t.task_id === taskId)
-    if (task) {
-      task.share_url = editingUrl()
-      notify.success("分享链接已更新")
-    }
-    setEditingTaskId(null)
-    setEditingUrl("")
-  }
-
-  // 取消编辑
-  const cancelEditing = () => {
-    setEditingTaskId(null)
-    setEditingUrl("")
-  }
-
   // 处理目标路径点击导航
-  const handleTargetPathClick = (targetPath: string) => {
+  const handleTargetPathClick = async (targetPath: string) => {
     const parsed = parseTargetPath(targetPath)
 
     if (!parsed.isValid) {
@@ -266,7 +150,7 @@ const ShareTransfer: Component = () => {
     notify.info(`正在导航到: ${fullPath}`)
 
     // 执行导航
-    navigateToTargetPath(targetPath)
+    await navigateToTargetPath(targetPath)
   }
 
   // 查看任务详情
@@ -343,185 +227,109 @@ const ShareTransfer: Component = () => {
         </Alert>
       </Show>
 
-      {/* 创建转存任务区域 */}
-      <HStack spacing="$2">
-        <Text fontSize="$lg" fontWeight="$semibold">
-          创建转存任务
-        </Text>
-        <Tooltip label="支持夸克、百度、PikPak等网盘分享链接">
-          <Box color="$info9" cursor="help">
-            <BsInfoCircle size={16} />
-          </Box>
-        </Tooltip>
-      </HStack>
-
-      {/* 输入分享文本 */}
-      <VStack spacing="$2" alignItems="stretch" w="$full">
-        <Text fontSize="$sm" fontWeight="$medium">
-          分享链接文本
-        </Text>
-        <Textarea
-          placeholder={`粘贴包含分享链接的文本，例如：
-「2025年软件合集」
-链接：https://pan.quark.cn/s/xxx
-
-「学习资料」
-链接：https://pan.baidu.com/s/xxx`}
-          value={shareText()}
-          onInput={(e) => setShareText(e.currentTarget.value)}
-          rows={6}
-          resize="vertical"
-        />
-        <HStack spacing="$2" justifyContent="space-between">
-          <Button
-            size="sm"
-            onClick={handleParseLinks}
-            disabled={!shareText().trim()}
-          >
-            解析链接
-          </Button>
-          <Text fontSize="$xs" color="$neutral11">
-            支持夸克、百度、PikPak等网盘分享链接
-          </Text>
-        </HStack>
-      </VStack>
-
-      {/* 解析结果 */}
-      <Show when={parsedLinks().length > 0}>
-        <VStack spacing="$2" alignItems="stretch" w="$full">
-          <HStack spacing="$2">
-            <Text fontSize="$sm" fontWeight="$medium">
-              解析结果
-            </Text>
-            <Badge colorScheme="success">{parsedLinks().length} 个链接</Badge>
-          </HStack>
-          <Box
-            maxH="200px"
-            overflowY="auto"
-            borderWidth="1px"
-            borderColor="$neutral6"
-            borderRadius="$sm"
-            p="$2"
-            bg="$neutral2"
-          >
-            <For each={parsedLinks()}>
-              {(link, index) => (
-                <HStack
-                  spacing="$2"
-                  p="$2"
-                  borderRadius="$sm"
-                  bg={index() % 2 === 0 ? "$neutral3" : "transparent"}
-                >
-                  <Badge
-                    colorScheme={
-                      link.driver_type === "unknown" ? "danger" : "info"
-                    }
-                  >
-                    {getDriverName(link.driver_type)}
-                  </Badge>
-                  <Text fontSize="$sm" flex="1" noOfLines={1}>
-                    分享链接 {index() + 1}
-                  </Text>
-                  <Text
-                    fontSize="$xs"
-                    color="$neutral11"
-                    noOfLines={1}
-                    maxW="200px"
-                  >
-                    {link.url}
-                  </Text>
-                </HStack>
-              )}
-            </For>
-          </Box>
-        </VStack>
-      </Show>
-
-      {/* 选择保存目录 */}
-      <VStack spacing="$2" alignItems="stretch" w="$full">
-        <Text fontSize="$sm" fontWeight="$medium">
-          保存目录
-        </Text>
-        <DirectorySelector
-          value={selectedDirectory()}
-          onChange={setSelectedDirectory}
-        />
-      </VStack>
-
-      {/* 创建按钮 */}
-      <HStack spacing="$2" justifyContent="space-between" w="$full">
-        <Button
-          colorScheme="primary"
-          loading={loading()}
-          disabled={
-            parsedLinks().length === 0 ||
-            !selectedDirectory() ||
-            !hasManageStorageSelected()
-          }
-          onClick={handleCreateTransferTasks}
-        >
-          创建转存任务
-        </Button>
-        <Text fontSize="$xs" color="$neutral11">
-          将为每个分享链接创建一个转存任务
-        </Text>
-      </HStack>
+      {/* 批量转存操作工具栏 */}
+      <ShareTransferOperationsToolbar onTasksCreated={loadTransferTasks} />
 
       {/* 任务管理区域 */}
-      <HStack spacing="$2" justifyContent="space-between" w="$full" wrap="wrap">
-        <HStack spacing="$2">
-          <Text fontSize="$lg" fontWeight="$semibold">
-            转存任务
-          </Text>
-          <Badge colorScheme="info">{totalItems()}</Badge>
+      <VStack spacing="$2" alignItems="stretch" w="$full">
+        <HStack spacing="$2" justifyContent="space-between" alignItems="center">
+          <HStack spacing="$2">
+            <Text fontSize="$lg" fontWeight="$semibold">
+              转存任务
+            </Text>
+            <Badge colorScheme="info">{totalItems()}</Badge>
+          </HStack>
         </HStack>
-        <HStack spacing="$2" wrap="wrap">
-          <Select value={statusFilter()} onChange={setStatusFilter} size="sm">
-            <SelectTrigger>
-              <SelectPlaceholder>状态筛选</SelectPlaceholder>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectListbox>
-                <SelectOption value="">
-                  <SelectOptionText>全部</SelectOptionText>
-                  <SelectOptionIndicator />
-                </SelectOption>
-                <SelectOption value="pending">
-                  <SelectOptionText>等待中</SelectOptionText>
-                  <SelectOptionIndicator />
-                </SelectOption>
-                <SelectOption value="completed">
-                  <SelectOptionText>已完成</SelectOptionText>
-                  <SelectOptionIndicator />
-                </SelectOption>
-                <SelectOption value="failed">
-                  <SelectOptionText>失败</SelectOptionText>
-                  <SelectOptionIndicator />
-                </SelectOption>
-              </SelectListbox>
-            </SelectContent>
-          </Select>
-          <Button
-            size="sm"
-            variant="outline"
-            leftIcon={<RiSystemRefreshLine />}
-            onClick={loadTransferTasks}
-            loading={loading()}
+
+        {/* 操作工具栏 */}
+        <Box class="manage-toolbar" w="$full">
+          <HStack
+            class="manage-toolbar-content"
+            w="$full"
+            alignItems="center"
+            p={{ "@initial": "$2", "@sm": "$3" }}
+            bgColor="$neutral1"
+            rounded="$lg"
+            spacing={{ "@initial": "$2", "@sm": "$3" }}
+            border="1px solid $neutral4"
+            flexWrap="wrap"
+            gap="$2"
           >
-            刷新
-          </Button>
-          <Button
-            size="sm"
-            colorScheme="success"
-            leftIcon={<BsPlay />}
-            onClick={handleExecuteTasks}
-            loading={executing()}
-          >
-            执行任务
-          </Button>
-        </HStack>
-      </HStack>
+            {/* 状态筛选 */}
+            <HStack spacing="$2" alignItems="center" flexShrink={0}>
+              <Text
+                fontSize="$sm"
+                color="$neutral11"
+                style={{ "white-space": "nowrap" }}
+              >
+                状态筛选:
+              </Text>
+              <Box minW="120px">
+                <Select
+                  value={statusFilter()}
+                  onChange={setStatusFilter}
+                  size="sm"
+                >
+                  <SelectTrigger>
+                    <SelectPlaceholder>全部状态</SelectPlaceholder>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectListbox>
+                      <SelectOption value="">
+                        <SelectOptionText>全部</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                      <SelectOption value="pending">
+                        <SelectOptionText>等待中</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                      <SelectOption value="completed">
+                        <SelectOptionText>已完成</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                      <SelectOption value="failed">
+                        <SelectOptionText>失败</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    </SelectListbox>
+                  </SelectContent>
+                </Select>
+              </Box>
+            </HStack>
+
+            {/* 操作按钮 */}
+            <HStack spacing="$2" alignItems="center">
+              <Button
+                variant="ghost"
+                size="sm"
+                leftIcon={<RiSystemRefreshLine />}
+                onClick={loadTransferTasks}
+                loading={loading()}
+                colorScheme="neutral"
+                _hover={{
+                  backgroundColor: "$neutral4",
+                }}
+              >
+                <Text fontSize="$sm">刷新</Text>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                leftIcon={<BsPlay />}
+                onClick={handleExecuteTasks}
+                loading={executing()}
+                colorScheme="success"
+                _hover={{
+                  backgroundColor: "$success4",
+                }}
+              >
+                <Text fontSize="$sm">执行任务</Text>
+              </Button>
+            </HStack>
+          </HStack>
+        </Box>
+      </VStack>
 
       {/* 任务列表 */}
       <Box
@@ -549,16 +357,16 @@ const ShareTransfer: Component = () => {
               </Box>
             }
           >
-            <Table>
+            <Table style={{ "min-width": "1000px" }}>
               <Thead>
                 <Tr>
-                  <Th>驱动账号</Th>
-                  <Th>分享链接</Th>
-                  <Th>目标路径</Th>
-                  <Th>状态</Th>
-                  <Th>进度</Th>
-                  <Th>创建时间</Th>
-                  <Th>操作</Th>
+                  <Th width="15%">驱动账号</Th>
+                  <Th width="35%">分享链接</Th>
+                  <Th width="20%">目标路径</Th>
+                  <Th width="8%">状态</Th>
+                  <Th width="8%">进度</Th>
+                  <Th width="10%">创建时间</Th>
+                  <Th width="4%">操作</Th>
                 </Tr>
               </Thead>
               <Tbody>
@@ -589,59 +397,17 @@ const ShareTransfer: Component = () => {
                         </HStack>
                       </Td>
                       <Td>
-                        <Show
-                          when={editingTaskId() === task.task_id}
-                          fallback={
-                            <Text
-                              fontSize="$xs"
-                              color="$neutral11"
-                              noOfLines={1}
-                              maxW="120px"
-                              cursor="pointer"
-                              onClick={() =>
-                                startEditingUrl(task.task_id, task.share_url)
-                              }
-                              _hover={{
-                                color: "$neutral9",
-                                textDecoration: "underline",
-                              }}
-                            >
-                              {task.share_url}
-                            </Text>
-                          }
+                        <Text
+                          fontSize="$xs"
+                          color="$neutral11"
+                          style={{
+                            "word-break": "break-all",
+                            "white-space": "normal",
+                            "line-height": "1.3",
+                          }}
                         >
-                          <HStack spacing="$1">
-                            <Textarea
-                              value={editingUrl()}
-                              onInput={(e) =>
-                                setEditingUrl(e.currentTarget.value)
-                              }
-                              size="sm"
-                              rows={1}
-                              resize="none"
-                              style={{
-                                "min-width": "120px",
-                                "max-width": "200px",
-                              }}
-                            />
-                            <IconButton
-                              aria-label="保存"
-                              icon={<BsCheck />}
-                              size="sm"
-                              variant="ghost"
-                              colorScheme="success"
-                              onClick={() => saveEditedUrl(task.task_id)}
-                            />
-                            <IconButton
-                              aria-label="取消"
-                              icon={<BsX />}
-                              size="sm"
-                              variant="ghost"
-                              colorScheme="danger"
-                              onClick={cancelEditing}
-                            />
-                          </HStack>
-                        </Show>
+                          {task.share_url}
+                        </Text>
                       </Td>
                       <Td>
                         {(() => {
