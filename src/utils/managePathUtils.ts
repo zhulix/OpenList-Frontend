@@ -1,5 +1,10 @@
 import { createSignal } from "solid-js"
-import { getManageSelectedStorage } from "./manageStorageUtils"
+import {
+  getManageSelectedStorage,
+  getManageStorages,
+  setManageSelectedStorage,
+} from "./manageStorageUtils"
+import type { Storage } from "../types/storage"
 
 /**
  * Utility for managing the current directory path in the manage section using localStorage.
@@ -167,6 +172,30 @@ export const extractStoragePath = (absolutePath: string): string => {
   }
 
   return absolutePath
+}
+
+/**
+ * Gets the ID of the currently selected storage
+ */
+export const getManageStorageId = (): number | null => {
+  const storage = getManageSelectedStorage()
+  return storage ? storage.id : null
+}
+
+/**
+ * Finds a storage account by its mount path
+ */
+export const findStorageByMountPath = (mountPath: string): Storage | null => {
+  const storages = getManageStorages()
+  return storages.find((storage) => storage.mount_path === mountPath) || null
+}
+
+/**
+ * Finds a storage account that contains the given path
+ */
+export const findStorageForPath = (path: string): Storage | null => {
+  const storages = getManageStorages()
+  return storages.find((storage) => path.startsWith(storage.mount_path)) || null
 }
 
 /**

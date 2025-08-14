@@ -108,6 +108,7 @@ export const getDriverIcon = (driver?: string) => {
     case "QuarkTV":
     case "UC":
     case "UCTV":
+    case "quark_uc":
       return Quark({ size: 16 })
     case "BaiduNetdisk":
       return BaiduNetdisk({ size: 16 })
@@ -119,6 +120,7 @@ export const getDriverIcon = (driver?: string) => {
     case "ThunderXExpert":
       return Thunder({ size: 16 })
     default:
+      console.log("没有找到对应的驱动", driver)
       return null
   }
 }
@@ -135,6 +137,7 @@ export const getDriverName = (driver?: string): string => {
     case "Quark":
     case "QuarkOpen":
     case "QuarkTV":
+    case "quark_uc":
       return "夸克网盘"
     case "UC":
       return "UC"
@@ -148,6 +151,7 @@ export const getDriverName = (driver?: string): string => {
     case "ThunderXExpert":
       return "迅雷网盘"
     default:
+      console.log("没有找到对应的驱动", driver)
       return "未知"
   }
 }

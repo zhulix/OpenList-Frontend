@@ -32,12 +32,26 @@ import {
   Progress,
   createDisclosure,
   Tooltip,
+  Input,
 } from "@hope-ui/solid"
-import { BsPlay, BsTrash, BsEye, BsInfoCircle } from "solid-icons/bs"
+import {
+  BsPlay,
+  BsTrash,
+  BsEye,
+  BsInfoCircle,
+  BsCheck,
+  BsX,
+} from "solid-icons/bs"
 import { RiSystemRefreshLine } from "solid-icons/ri"
 import { useT } from "~/hooks"
 import { notify } from "~/utils"
 import { hasManageStorageSelected } from "~/utils/managePathUtils"
+import { getDriverIcon, getDriverName } from "~/utils/manageStorageUtils"
+import {
+  navigateToTargetPath,
+  parseTargetPath,
+} from "~/utils/shareTransferNavigation"
+import { ClickablePath } from "~/components/ClickablePath"
 import {
   batchShareTransfer,
   getShareTransferTasks,
@@ -68,6 +82,8 @@ const ShareTransfer: Component = () => {
   const [loading, setLoading] = createSignal(false)
   const [executing, setExecuting] = createSignal(false)
   const [error, setError] = createSignal<string | null>(null)
+  const [editingTaskId, setEditingTaskId] = createSignal<string | null>(null)
+  const [editingUrl, setEditingUrl] = createSignal("")
 
   // 分页状态
   const [currentPage, setCurrentPage] = createSignal(1)
@@ -131,7 +147,6 @@ const ShareTransfer: Component = () => {
       const response = await batchShareTransfer({
         links: links.map((link) => ({
           url: link.url,
-          title: link.title,
         })),
         target: {
           req_path: directory.req_path,
@@ -214,6 +229,46 @@ const ShareTransfer: Component = () => {
     }
   }
 
+  // 开始编辑分享链接
+  const startEditingUrl = (taskId: string, currentUrl: string) => {
+    setEditingTaskId(taskId)
+    setEditingUrl(currentUrl)
+  }
+
+  // 保存编辑的分享链接
+  const saveEditedUrl = (taskId: string) => {
+    const task = transferTasks().find((t) => t.task_id === taskId)
+    if (task) {
+      task.share_url = editingUrl()
+      notify.success("分享链接已更新")
+    }
+    setEditingTaskId(null)
+    setEditingUrl("")
+  }
+
+  // 取消编辑
+  const cancelEditing = () => {
+    setEditingTaskId(null)
+    setEditingUrl("")
+  }
+
+  // 处理目标路径点击导航
+  const handleTargetPathClick = (targetPath: string) => {
+    const parsed = parseTargetPath(targetPath)
+
+    if (!parsed.isValid) {
+      notify.error("无效的目标路径")
+      return
+    }
+
+    // 显示导航提示
+    const fullPath = `/${parsed.driveAccount}${parsed.internalPath}`
+    notify.info(`正在导航到: ${fullPath}`)
+
+    // 执行导航
+    navigateToTargetPath(targetPath)
+  }
+
   // 查看任务详情
   const handleViewTaskDetail = (task: ShareTransferTask) => {
     setSelectedTask(task)
@@ -245,20 +300,6 @@ const ShareTransfer: Component = () => {
         return "失败"
       default:
         return status
-    }
-  }
-
-  // 获取驱动类型显示文本
-  const getDriverTypeText = (driverType: string) => {
-    switch (driverType) {
-      case "quark":
-        return "夸克"
-      case "baidu":
-        return "百度"
-      case "pikpak":
-        return "PikPak"
-      default:
-        return driverType
     }
   }
 
@@ -376,10 +417,10 @@ const ShareTransfer: Component = () => {
                       link.driver_type === "unknown" ? "danger" : "info"
                     }
                   >
-                    {getDriverTypeText(link.driver_type)}
+                    {getDriverName(link.driver_type)}
                   </Badge>
                   <Text fontSize="$sm" flex="1" noOfLines={1}>
-                    {link.title || `分享链接 ${index() + 1}`}
+                    分享链接 {index() + 1}
                   </Text>
                   <Text
                     fontSize="$xs"
@@ -435,12 +476,7 @@ const ShareTransfer: Component = () => {
           <Badge colorScheme="info">{totalItems()}</Badge>
         </HStack>
         <HStack spacing="$2" wrap="wrap">
-          <Select
-            value={statusFilter()}
-            onChange={setStatusFilter}
-            size="sm"
-            w="120px"
-          >
+          <Select value={statusFilter()} onChange={setStatusFilter} size="sm">
             <SelectTrigger>
               <SelectPlaceholder>状态筛选</SelectPlaceholder>
               <SelectValue />
@@ -516,8 +552,7 @@ const ShareTransfer: Component = () => {
             <Table>
               <Thead>
                 <Tr>
-                  <Th>标题</Th>
-                  <Th>驱动</Th>
+                  <Th>驱动账号</Th>
                   <Th>分享链接</Th>
                   <Th>目标路径</Th>
                   <Th>状态</Th>
@@ -531,35 +566,114 @@ const ShareTransfer: Component = () => {
                   {(task) => (
                     <Tr>
                       <Td>
-                        <Text noOfLines={1} maxW="150px">
-                          {task.title}
-                        </Text>
+                        <HStack spacing="$1" alignItems="center">
+                          {getDriverIcon(task.driver_type)}
+                          <Text fontSize="$sm">
+                            {getDriverName(task.driver_type)}
+                          </Text>
+                          <Text fontSize="$xs" color="$neutral11">
+                            -
+                          </Text>
+                          {(() => {
+                            const parsed = parseTargetPath(task.target_path)
+                            return parsed.isValid ? (
+                              <Text fontSize="$xs" color="$neutral11">
+                                {parsed.driveAccount}
+                              </Text>
+                            ) : (
+                              <Text fontSize="$xs" color="$neutral11">
+                                未知账号
+                              </Text>
+                            )
+                          })()}
+                        </HStack>
                       </Td>
                       <Td>
-                        <Badge size="sm" colorScheme="info">
-                          {getDriverTypeText(task.driver_type)}
-                        </Badge>
-                      </Td>
-                      <Td>
-                        <Text
-                          fontSize="$xs"
-                          color="$neutral11"
-                          noOfLines={1}
-                          maxW="120px"
+                        <Show
+                          when={editingTaskId() === task.task_id}
+                          fallback={
+                            <Text
+                              fontSize="$xs"
+                              color="$neutral11"
+                              noOfLines={1}
+                              maxW="120px"
+                              cursor="pointer"
+                              onClick={() =>
+                                startEditingUrl(task.task_id, task.share_url)
+                              }
+                              _hover={{
+                                color: "$neutral9",
+                                textDecoration: "underline",
+                              }}
+                            >
+                              {task.share_url}
+                            </Text>
+                          }
                         >
-                          {task.share_url}
-                        </Text>
+                          <HStack spacing="$1">
+                            <Textarea
+                              value={editingUrl()}
+                              onInput={(e) =>
+                                setEditingUrl(e.currentTarget.value)
+                              }
+                              size="sm"
+                              rows={1}
+                              resize="none"
+                              style={{
+                                "min-width": "120px",
+                                "max-width": "200px",
+                              }}
+                            />
+                            <IconButton
+                              aria-label="保存"
+                              icon={<BsCheck />}
+                              size="sm"
+                              variant="ghost"
+                              colorScheme="success"
+                              onClick={() => saveEditedUrl(task.task_id)}
+                            />
+                            <IconButton
+                              aria-label="取消"
+                              icon={<BsX />}
+                              size="sm"
+                              variant="ghost"
+                              colorScheme="danger"
+                              onClick={cancelEditing}
+                            />
+                          </HStack>
+                        </Show>
                       </Td>
                       <Td>
-                        <Text fontSize="$sm" noOfLines={1} maxW="120px">
-                          {task.target_path}
-                        </Text>
+                        {(() => {
+                          const parsed = parseTargetPath(task.target_path)
+                          return (
+                            <VStack
+                              spacing="$1"
+                              alignItems="start"
+                              maxW="120px"
+                            >
+                              <Show
+                                when={parsed.isValid}
+                                fallback={
+                                  <Text fontSize="$sm" color="$neutral11">
+                                    {task.target_path}
+                                  </Text>
+                                }
+                              >
+                                <ClickablePath
+                                  path={parsed.internalPath}
+                                  onNavigate={() =>
+                                    handleTargetPathClick(task.target_path)
+                                  }
+                                  maxLines={2}
+                                />
+                              </Show>
+                            </VStack>
+                          )
+                        })()}
                       </Td>
                       <Td>
-                        <Badge
-                          colorScheme={getStatusColor(task.status)}
-                          size="sm"
-                        >
+                        <Badge colorScheme={getStatusColor(task.status)}>
                           {getStatusText(task.status)}
                         </Badge>
                       </Td>
