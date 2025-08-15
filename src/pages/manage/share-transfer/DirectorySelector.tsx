@@ -16,11 +16,18 @@ import {
   IconButton,
   Spinner,
   useColorModeValue,
+  Input,
 } from "@hope-ui/solid"
-import { BsFolder, BsHouse, BsArrowLeft } from "solid-icons/bs"
+import { BsFolder, BsHouse, BsArrowLeft, BsPlus } from "solid-icons/bs"
 import { DirectorySelection } from "~/types/share-transfer"
 import { Obj } from "~/types"
-import { fsList, handleRespWithoutNotify, notify } from "~/utils"
+import {
+  fsList,
+  handleRespWithoutNotify,
+  notify,
+  fsMkdir,
+  handleRespWithNotifySuccess,
+} from "~/utils"
 import {
   getManageCurrentPath,
   hasManageStorageSelected,
@@ -39,10 +46,12 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
   const [currentPath, setCurrentPath] = createSignal("/")
   const [directories, setDirectories] = createSignal<Obj[]>([])
   const [loading, setLoading] = createSignal(false)
-  const [selectedDir, setSelectedDir] = createSignal<DirectorySelection | null>(
-    null,
-  )
   const [error, setError] = createSignal<string | null>(null)
+
+  // 新建文件夹相关状态
+  const [showCreateFolder, setShowCreateFolder] = createSignal(false)
+  const [newFolderName, setNewFolderName] = createSignal("")
+  const [creatingFolder, setCreatingFolder] = createSignal(false)
 
   const cardBg = useColorModeValue("white", "$neutral3")
 
@@ -119,8 +128,35 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
     return currentPath() === selectedStorage.mount_path || currentPath() === "/"
   }
 
-  // 选择当前目录
-  const selectCurrentDirectory = () => {
+  // 创建新文件夹
+  const handleCreateFolder = async () => {
+    const folderName = newFolderName().trim()
+    if (!folderName) {
+      notify.error("请输入文件夹名称")
+      return
+    }
+
+    setCreatingFolder(true)
+    try {
+      const newPath =
+        currentPath() === "/"
+          ? `/${folderName}`
+          : `${currentPath()}/${folderName}`
+      const resp = await fsMkdir(newPath)
+      handleRespWithNotifySuccess(resp, () => {
+        setNewFolderName("")
+        setShowCreateFolder(false)
+        loadDirectories(currentPath()) // 刷新目录列表
+      })
+    } catch (err: any) {
+      notify.error(err.message || "创建文件夹失败")
+    } finally {
+      setCreatingFolder(false)
+    }
+  }
+
+  // 确认选择当前目录
+  const handleConfirm = () => {
     // 禁止选择根目录
     if (isRootDirectory()) {
       notify.error("不能选择根目录作为保存位置，请选择子目录")
@@ -138,17 +174,14 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
       dirName = pathParts[pathParts.length - 1]
     }
 
-    setSelectedDir({
+    const selectedDirectory = {
       path: currentPath(),
       id: dirId,
       req_path: reqPath,
       name: dirName,
-    })
-  }
+    }
 
-  // 确认选择
-  const handleConfirm = () => {
-    props.onChange(selectedDir())
+    props.onChange(selectedDirectory)
     onClose()
   }
 
@@ -162,8 +195,9 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
     // 使用当前管理页面的路径作为初始路径
     const initialPath = getManageCurrentPath() || "/"
     setCurrentPath(initialPath)
-    setSelectedDir(null)
     setError(null)
+    setShowCreateFolder(false)
+    setNewFolderName("")
     loadDirectories(initialPath)
     onOpen()
   }
@@ -218,7 +252,7 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
         </Show>
       </Box>
 
-      <Modal opened={isOpen()} onClose={onClose} size="lg">
+      <Modal opened={isOpen()} onClose={onClose} size="xl">
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>选择保存目录</ModalHeader>
@@ -293,46 +327,22 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
                 </HStack>
               </Show>
 
-              {/* 当前目录选择 */}
+              {/* 当前目录信息 */}
               <Box
                 p="$3"
                 borderWidth="1px"
-                borderColor={
-                  isRootDirectory()
-                    ? "$neutral5"
-                    : selectedDir()?.path === currentPath()
-                      ? "$primary8"
-                      : "$neutral6"
-                }
+                borderColor={isRootDirectory() ? "$neutral5" : "$primary8"}
                 borderRadius="$md"
-                cursor={isRootDirectory() ? "not-allowed" : "pointer"}
-                onClick={isRootDirectory() ? undefined : selectCurrentDirectory}
-                bg={
-                  isRootDirectory()
-                    ? "$neutral2"
-                    : selectedDir()?.path === currentPath()
-                      ? "$primary3"
-                      : cardBg()
-                }
-                _hover={
-                  isRootDirectory()
-                    ? {}
-                    : {
-                        backgroundColor:
-                          selectedDir()?.path === currentPath()
-                            ? "$primary4"
-                            : "$neutral4",
-                      }
-                }
+                bg={isRootDirectory() ? "$neutral2" : "$primary3"}
                 opacity={isRootDirectory() ? 0.6 : 1}
               >
                 <HStack spacing="$2">
                   <BsFolder />
                   <Text
                     fontWeight="$medium"
-                    color={isRootDirectory() ? "$neutral9" : "inherit"}
+                    color={isRootDirectory() ? "$neutral9" : "$primary11"}
                   >
-                    {isRootDirectory() ? "根目录（不可选择）" : "选择当前目录"}
+                    {isRootDirectory() ? "根目录（不可选择）" : "当前目录"}
                   </Text>
                   <Text fontSize="$sm" color="$neutral11">
                     ({currentPath()})
@@ -343,7 +353,67 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
                     请选择子目录作为保存位置
                   </Text>
                 </Show>
+                <Show when={!isRootDirectory()}>
+                  <Text fontSize="$xs" color="$primary10" mt="$1">
+                    点击"确认选择"将选择此目录作为保存位置
+                  </Text>
+                </Show>
               </Box>
+
+              {/* 新建文件夹 */}
+              <Show when={!showCreateFolder()}>
+                <Button
+                  leftIcon={<BsPlus />}
+                  variant="outline"
+                  colorScheme="primary"
+                  size="sm"
+                  onClick={() => setShowCreateFolder(true)}
+                  w="$full"
+                >
+                  新建文件夹
+                </Button>
+              </Show>
+
+              <Show when={showCreateFolder()}>
+                <VStack spacing="$2" alignItems="stretch">
+                  <Input
+                    placeholder="输入文件夹名称"
+                    value={newFolderName()}
+                    onInput={(e) => setNewFolderName(e.currentTarget.value)}
+                    onKeyPress={(e) => {
+                      if (e.key === "Enter") {
+                        handleCreateFolder()
+                      } else if (e.key === "Escape") {
+                        setShowCreateFolder(false)
+                        setNewFolderName("")
+                      }
+                    }}
+                  />
+                  <HStack spacing="$2">
+                    <Button
+                      colorScheme="primary"
+                      size="sm"
+                      loading={creatingFolder()}
+                      disabled={!newFolderName().trim()}
+                      onClick={handleCreateFolder}
+                      flex="1"
+                    >
+                      创建
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setShowCreateFolder(false)
+                        setNewFolderName("")
+                      }}
+                      flex="1"
+                    >
+                      取消
+                    </Button>
+                  </HStack>
+                </VStack>
+              </Show>
 
               {/* 目录列表 */}
               <Box
@@ -409,10 +479,10 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
               </Button>
               <Button
                 colorScheme="primary"
-                disabled={!selectedDir()}
+                disabled={isRootDirectory()}
                 onClick={handleConfirm}
               >
-                确认选择
+                选择当前目录
               </Button>
             </HStack>
           </ModalFooter>

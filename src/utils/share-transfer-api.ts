@@ -75,13 +75,11 @@ export const parseShareLinks = (text: string): ParsedShareLink[] => {
   // 正则表达式匹配分享链接
   const patterns = [
     // 夸克网盘
-    /https?:\/\/pan\.quark\.cn\/s\/[a-zA-Z0-9]+(?:\?[^"\s]*)?/g,
+    /https?:\/\/pan\.quark\.cn\/s\/[a-zA-Z0-9_-]+(?:\?pwd=[a-zA-Z0-9]{4})?/g,
     // UC网盘
-    /https?:\/\/drive\.uc\.cn\/s\/[a-zA-Z0-9]+(?:\?[^"\s]*)?/g,
+    /https?:\/\/drive\.uc\.cn\/s\/[a-zA-Z0-9_-]+(?:\?pwd=[a-zA-Z0-9]{4})?/g,
     // 百度网盘
-    /https?:\/\/pan\.baidu\.com\/s\/[a-zA-Z0-9]+(?:\?[^"\s]*)?/g,
-    // PikPak
-    /https?:\/\/mypikpak\.com\/s\/[a-zA-Z0-9]+(?:\?[^"\s]*)?/g,
+    /https?:\/\/pan\.baidu\.com\/s\/[a-zA-Z0-9_-]+(?:\?pwd=[a-zA-Z0-9]{4})?/g,
   ]
 
   patterns.forEach((pattern) => {
@@ -113,9 +111,6 @@ const getDriverTypeFromUrl = (url: string): ParsedShareLink["driver_type"] => {
   }
   if (url.includes("pan.baidu.com")) {
     return "baidu"
-  }
-  if (url.includes("mypikpak.com")) {
-    return "pikpak"
   }
   return "unknown"
 }

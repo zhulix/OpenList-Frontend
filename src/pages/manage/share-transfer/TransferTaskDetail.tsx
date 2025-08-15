@@ -79,20 +79,20 @@ export const TransferTaskDetail: Component<TransferTaskDetailProps> = (
   }
 
   return (
-    <Modal isOpen={props.isOpen} onClose={props.onClose} size="lg">
+    <Modal opened={props.isOpen} onClose={props.onClose} size="lg">
       <ModalOverlay />
       <ModalContent>
         <ModalHeader>转存任务详情</ModalHeader>
         <ModalCloseButton />
         <ModalBody>
-          <VStack spacing="$4" align="stretch">
+          <VStack spacing="$4" alignItems="stretch">
             {/* 基本信息 */}
-            <Box p="$4" bg={cardBg} borderRadius="$md">
+            <Box p="$4" bg={cardBg()} borderRadius="$md">
               <Text fontSize="$lg" fontWeight="$semibold" mb="$3">
                 基本信息
               </Text>
-              <VStack spacing="$2" align="stretch">
-                <HStack justify="space-between">
+              <VStack spacing="$2" alignItems="stretch">
+                <HStack justifyContent="space-between">
                   <Text color="$neutral11" fontSize="$sm">
                     任务标题:
                   </Text>
@@ -100,7 +100,7 @@ export const TransferTaskDetail: Component<TransferTaskDetailProps> = (
                     {props.task.title}
                   </Text>
                 </HStack>
-                <HStack justify="space-between">
+                <HStack justifyContent="space-between">
                   <Text color="$neutral11" fontSize="$sm">
                     任务ID:
                   </Text>
@@ -113,7 +113,7 @@ export const TransferTaskDetail: Component<TransferTaskDetailProps> = (
                     {props.task.task_id}
                   </Text>
                 </HStack>
-                <HStack justify="space-between">
+                <HStack justifyContent="space-between">
                   <Text color="$neutral11" fontSize="$sm">
                     状态:
                   </Text>
@@ -121,14 +121,14 @@ export const TransferTaskDetail: Component<TransferTaskDetailProps> = (
                     {getStatusText(props.task.status)}
                   </Badge>
                 </HStack>
-                <HStack justify="space-between">
+                <HStack justifyContent="space-between">
                   <Text color="$neutral11" fontSize="$sm">
                     驱动类型:
                   </Text>
                   <Text>{getDriverTypeText(props.task.driver_type)}</Text>
                 </HStack>
                 <Show when={props.task.description}>
-                  <HStack justify="space-between" align="start">
+                  <HStack justifyContent="space-between" alignItems="start">
                     <Text color="$neutral11" fontSize="$sm">
                       描述:
                     </Text>
@@ -141,12 +141,12 @@ export const TransferTaskDetail: Component<TransferTaskDetailProps> = (
             </Box>
 
             {/* 分享信息 */}
-            <Box p="$4" bg={cardBg} borderRadius="$md">
+            <Box p="$4" bg={cardBg()} borderRadius="$md">
               <Text fontSize="$lg" fontWeight="$semibold" mb="$3">
                 分享信息
               </Text>
-              <VStack spacing="$2" align="stretch">
-                <VStack spacing="$1" align="stretch">
+              <VStack spacing="$2" alignItems="stretch">
+                <VStack spacing="$1" alignItems="stretch">
                   <Text color="$neutral11" fontSize="$sm">
                     分享链接:
                   </Text>
@@ -160,14 +160,16 @@ export const TransferTaskDetail: Component<TransferTaskDetailProps> = (
                     <Text
                       fontSize="$xs"
                       fontFamily="mono"
-                      wordBreak="break-all"
-                      lineHeight="1.4"
+                      style={{
+                        "word-break": "break-all",
+                        "line-height": "1.4",
+                      }}
                     >
                       {props.task.share_url}
                     </Text>
                   </Box>
                 </VStack>
-                <HStack justify="space-between" align="start">
+                <HStack justifyContent="space-between" alignItems="start">
                   <Text color="$neutral11" fontSize="$sm">
                     目标路径:
                   </Text>
@@ -179,18 +181,18 @@ export const TransferTaskDetail: Component<TransferTaskDetailProps> = (
             </Box>
 
             {/* 进度信息 */}
-            <Box p="$4" bg={cardBg} borderRadius="$md">
+            <Box p="$4" bg={cardBg()} borderRadius="$md">
               <Text fontSize="$lg" fontWeight="$semibold" mb="$3">
                 进度信息
               </Text>
-              <VStack spacing="$3" align="stretch">
+              <VStack spacing="$3" alignItems="stretch">
                 <Show
                   when={
                     props.task.progress > 0 || props.task.status === "completed"
                   }
                 >
-                  <VStack spacing="$2" align="stretch">
-                    <HStack justify="space-between">
+                  <VStack spacing="$2" alignItems="stretch">
+                    <HStack justifyContent="space-between">
                       <Text color="$neutral11" fontSize="$sm">
                         完成进度:
                       </Text>
@@ -207,22 +209,17 @@ export const TransferTaskDetail: Component<TransferTaskDetailProps> = (
                           ? 100
                           : props.task.progress
                       }
-                      colorScheme={
-                        props.task.status === "completed"
-                          ? "success"
-                          : "primary"
-                      }
                     />
                   </VStack>
                 </Show>
 
-                <HStack justify="space-between">
+                <HStack justifyContent="space-between">
                   <Text color="$neutral11" fontSize="$sm">
                     总文件数:
                   </Text>
                   <Text>{props.task.total_files || "-"}</Text>
                 </HStack>
-                <HStack justify="space-between">
+                <HStack justifyContent="space-between">
                   <Text color="$neutral11" fontSize="$sm">
                     已转存:
                   </Text>
@@ -230,7 +227,7 @@ export const TransferTaskDetail: Component<TransferTaskDetailProps> = (
                     {props.task.transferred_files || 0}
                   </Text>
                 </HStack>
-                <HStack justify="space-between">
+                <HStack justifyContent="space-between">
                   <Text color="$neutral11" fontSize="$sm">
                     失败:
                   </Text>
@@ -239,13 +236,13 @@ export const TransferTaskDetail: Component<TransferTaskDetailProps> = (
 
                 <Show when={props.task.total_size > 0}>
                   <Divider />
-                  <HStack justify="space-between">
+                  <HStack justifyContent="space-between">
                     <Text color="$neutral11" fontSize="$sm">
                       总大小:
                     </Text>
                     <Text>{formatFileSize(props.task.total_size)}</Text>
                   </HStack>
-                  <HStack justify="space-between">
+                  <HStack justifyContent="space-between">
                     <Text color="$neutral11" fontSize="$sm">
                       已转存大小:
                     </Text>
@@ -257,7 +254,7 @@ export const TransferTaskDetail: Component<TransferTaskDetailProps> = (
 
                 <Show when={props.task.message}>
                   <Divider />
-                  <VStack spacing="$1" align="stretch">
+                  <VStack spacing="$1" alignItems="stretch">
                     <Text color="$neutral11" fontSize="$sm">
                       状态消息:
                     </Text>
@@ -269,7 +266,7 @@ export const TransferTaskDetail: Component<TransferTaskDetailProps> = (
 
                 <Show when={props.task.error_msg}>
                   <Divider />
-                  <VStack spacing="$1" align="stretch">
+                  <VStack spacing="$1" alignItems="stretch">
                     <Text color="$danger11" fontSize="$sm">
                       错误信息:
                     </Text>
@@ -277,7 +274,9 @@ export const TransferTaskDetail: Component<TransferTaskDetailProps> = (
                       <Text
                         fontSize="$sm"
                         color="$danger11"
-                        wordBreak="break-word"
+                        style={{
+                          "word-break": "break-word",
+                        }}
                       >
                         {props.task.error_msg}
                       </Text>
@@ -288,12 +287,12 @@ export const TransferTaskDetail: Component<TransferTaskDetailProps> = (
             </Box>
 
             {/* 时间信息 */}
-            <Box p="$4" bg={cardBg} borderRadius="$md">
+            <Box p="$4" bg={cardBg()} borderRadius="$md">
               <Text fontSize="$lg" fontWeight="$semibold" mb="$3">
                 时间信息
               </Text>
-              <VStack spacing="$2" align="stretch">
-                <HStack justify="space-between">
+              <VStack spacing="$2" alignItems="stretch">
+                <HStack justifyContent="space-between">
                   <Text color="$neutral11" fontSize="$sm">
                     创建时间:
                   </Text>
@@ -301,7 +300,7 @@ export const TransferTaskDetail: Component<TransferTaskDetailProps> = (
                     {new Date(props.task.created_at).toLocaleString()}
                   </Text>
                 </HStack>
-                <HStack justify="space-between">
+                <HStack justifyContent="space-between">
                   <Text color="$neutral11" fontSize="$sm">
                     更新时间:
                   </Text>
