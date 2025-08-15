@@ -77,7 +77,7 @@ export const parseShareLinks = (text: string): ParsedShareLink[] => {
     // 夸克网盘
     /https?:\/\/pan\.quark\.cn\/s\/[a-zA-Z0-9_-]+(?:\?pwd=[a-zA-Z0-9]{4})?/g,
     // UC网盘
-    /https?:\/\/drive\.uc\.cn\/s\/[a-zA-Z0-9_-]+(?:\?pwd=[a-zA-Z0-9]{4})?/g,
+    // /https?:\/\/drive\.uc\.cn\/s\/[a-zA-Z0-9_-]+(?:\?pwd=[a-zA-Z0-9]{4})?/g,
     // 百度网盘
     /https?:\/\/pan\.baidu\.com\/s\/[a-zA-Z0-9_-]+(?:\?pwd=[a-zA-Z0-9]{4})?/g,
   ]

@@ -24,6 +24,7 @@ import {
   getManageCurrentPath,
   setManageCurrentPath,
   hasManageStorageSelected,
+  getLastPathChange,
 } from "~/utils/managePathUtils"
 import axios from "axios"
 
@@ -142,8 +143,8 @@ export const ManageObj = () => {
   createEffect(() => {
     // Only load if storage is selected
     if (hasManageStorageSelected()) {
-      const path = getManageCurrentPath()
-      loadPath(path)
+      const pathChange = getLastPathChange()
+      loadPath(pathChange.path, pathChange.force)
     } else {
       // Clear any existing data when no storage is selected
       ObjStore.setState(State.Folder)

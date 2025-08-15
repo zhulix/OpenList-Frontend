@@ -62,4 +62,10 @@ export interface DirectorySelection {
   id: string
   req_path: string
   name: string
+  storage?: {
+    id: number
+    driver: string
+    mount_path: string
+    remark: string
+  }
 }

@@ -52,9 +52,9 @@ export const navigateToTargetPath = async (targetPath: string) => {
       notify.info(`已切换到存储: ${getDriverName(targetStorage.driver)}`)
     }
 
-    // Set the target path
+    // Set the target path with force refresh flag
     const fullPath = `${targetStorage.mount_path}${parsed.internalPath}`
-    setManageCurrentPath(fullPath)
+    setManageCurrentPath(fullPath, true)
 
     // Navigate to home page using bus event system
     bus.emit("to", "/@manage/home")

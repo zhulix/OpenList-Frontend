@@ -40,11 +40,23 @@ const getStoredPath = (): string => {
 // Internal signal for reactive path state
 const [currentPath, setCurrentPath] = createSignal(getStoredPath())
 
+// Signal to track the last path change with force flag
+const [lastPathChange, setLastPathChange] = createSignal<{
+  path: string
+  force: boolean
+  timestamp: number
+}>({
+  path: getStoredPath(),
+  force: false,
+  timestamp: Date.now(),
+})
+
 /**
  * Sets the current manage path and persists it to localStorage
  * @param path - The new path to set
+ * @param force - Whether to force refresh on next load
  */
-export const setManageCurrentPath = (path: string): void => {
+export const setManageCurrentPath = (path: string, force?: boolean): void => {
   // Validate that path is within selected storage scope
   const selectedStorage = getManageSelectedStorage()
   if (selectedStorage && !path.startsWith(selectedStorage.mount_path)) {
@@ -56,6 +68,12 @@ export const setManageCurrentPath = (path: string): void => {
   }
 
   setCurrentPath(path)
+  setLastPathChange({
+    path,
+    force: force || false,
+    timestamp: Date.now(),
+  })
+
   try {
     localStorage.setItem(MANAGE_PATH_STORAGE_KEY, path)
   } catch {
@@ -69,6 +87,14 @@ export const setManageCurrentPath = (path: string): void => {
  */
 export const getManageCurrentPath = (): string => {
   return currentPath()
+}
+
+/**
+ * Gets the last path change information including force flag
+ * @returns Object with path, force flag, and timestamp
+ */
+export const getLastPathChange = () => {
+  return lastPathChange()
 }
 
 /**

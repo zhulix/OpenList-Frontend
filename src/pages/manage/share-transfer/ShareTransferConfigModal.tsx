@@ -418,6 +418,7 @@ export const ShareTransferConfigModal: Component<
                           onChange={(dir) =>
                             setPlatformDirectory(platform, dir)
                           }
+                          platformRestriction={platform}
                         />
                       </VStack>
                     )}
