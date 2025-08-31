@@ -18,6 +18,7 @@ export type FsListResp = Resp<{
   header: string
   write: boolean
   provider: string
+  id?: string
 }>
 
 export type SearchNode = {

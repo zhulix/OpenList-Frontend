@@ -40,6 +40,7 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
   const [loading, setLoading] = createSignal(false)
   const [error, setError] = createSignal<string | null>(null)
   const [driverType, setDriverType] = createSignal<string>("")
+  const [currentId, setCurrentId] = createSignal("0")
 
   const cardBg = useColorModeValue("white", "$neutral3")
 
@@ -65,7 +66,11 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
     setError(null)
 
     try {
+      // 根目录使用 ID "0"，其他目录使用对应的 ID
+      const idToUse = path === "/" ? "0" : currentId()
+      console.log("当前路径:", path, "使用的 ID:", idToUse)
       const response = await fsShareList(
+        idToUse,
         props.shareUrl,
         props.password || "",
         path,
@@ -76,6 +81,7 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
       handleRespWithoutNotify(
         response,
         (data) => {
+          console.log("服务器返回的数据:", data)
           // 只显示目录
           const dirs = data.content?.filter((item: Obj) => item.is_dir) || []
           setDirectories(dirs)
@@ -98,6 +104,11 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
     const newPath =
       currentPath() === "/" ? `/${dir.name}` : `${currentPath()}/${dir.name}`
     setCurrentPath(newPath)
+    // 更新当前目录的 ID，用于查询这个目录的子目录
+    if (dir.id) {
+      console.log("进入目录，更新 ID 从", currentId(), "到", dir.id)
+      setCurrentId(dir.id)
+    }
     loadShareDirectories(newPath)
   }
 
@@ -145,6 +156,7 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
     // 重置状态
     setCurrentPath("/")
     setError(null)
+    setCurrentId("0")
 
     // 加载分享目录列表
     loadShareDirectories("/")
