@@ -263,3 +263,19 @@ export const updateIndex = async (paths = [], max_depth = -1): PEmptyResp => {
     max_depth,
   })
 }
+
+export const fsShareList = async (
+  share_url: string,
+  password: string = "",
+  dir_path: string = "/",
+  page: number = 1,
+  per_page: number = 0,
+): Promise<FsListResp> => {
+  return r.post("/fs/share-list", {
+    share_url,
+    password,
+    dir_path,
+    page,
+    per_page,
+  })
+}

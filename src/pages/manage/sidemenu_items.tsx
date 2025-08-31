@@ -14,6 +14,7 @@ import {
   BsBucket,
   BsHddNetwork,
   BsArrowLeftRight,
+  BsClock,
 } from "solid-icons/bs"
 import { FiLogIn } from "solid-icons/fi"
 import { SiMetabase } from "solid-icons/si"
@@ -198,6 +199,29 @@ export const side_menu_items: SideMenuItem[] = [
     to: "/@manage/share-transfer",
     role: UserRole.GENERAL,
     component: lazy(() => import("./share-transfer/ShareTransfer")),
+  },
+  {
+    title: "manage.sidemenu.infra_job",
+    icon: BsClock,
+    to: "/@manage/infra-job",
+    role: UserRole.GENERAL,
+    children: [
+      {
+        title: "manage.sidemenu.job_management",
+        to: "/@manage/infra-job",
+        component: lazy(() => import("./infra-job/InfraJobManagement")),
+      },
+      {
+        title: "manage.sidemenu.job_logs",
+        to: "/@manage/infra-job/logs",
+        component: lazy(() => import("./infra-job/JobLogs")),
+      },
+      {
+        title: "manage.sidemenu.job_monitor",
+        to: "/@manage/infra-job/monitor",
+        component: lazy(() => import("./infra-job/JobMonitor")),
+      },
+    ],
   },
   {
     title: "manage.sidemenu.tenants",

@@ -338,7 +338,7 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
         </Show>
       </Box>
 
-      <Modal opened={isOpen()} onClose={onClose} size="xl">
+      <Modal opened={isOpen()} onClose={onClose} size="xl" zIndex={1500}>
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>选择保存目录</ModalHeader>
