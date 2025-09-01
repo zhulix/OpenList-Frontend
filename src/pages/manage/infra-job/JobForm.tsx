@@ -1,4 +1,4 @@
-import { Component, createSignal, createEffect, For, Show } from "solid-js"
+import { Component, createSignal, For, Show, onMount } from "solid-js"
 import {
   VStack,
   HStack,
@@ -9,7 +9,6 @@ import {
   Textarea,
   Select,
   SelectTrigger,
-  SelectPlaceholder,
   SelectValue,
   SelectContent,
   SelectListbox,
@@ -19,8 +18,6 @@ import {
   FormLabel,
   FormErrorMessage,
   FormHelperText,
-  Grid,
-  GridItem,
   useColorModeValue,
   Spinner,
 } from "@hope-ui/solid"
@@ -38,21 +35,20 @@ import {
   parseCronExpression,
 } from "~/utils/infra-job-api"
 import JobConfigForm from "./JobConfigForm"
+import { createStore } from "solid-js/store"
 
 interface JobFormProps {
   mode: "create" | "edit"
-  onSuccess?: () => void // 可选的成功回调函数
-  jobId?: string // 可选的任务ID，用于编辑模式
+  onSuccess?: () => void
+  jobId?: string
 }
 
 const JobForm: Component<JobFormProps> = (props) => {
   const navigate = useNavigate()
   const params = useParams()
 
-  // 获取任务ID，优先使用props中的jobId，否则使用路由参数
   const getJobId = () => props.jobId || params.id
 
-  // 获取默认配置
   const getDefaultConfig = (jobType: string): any => {
     switch (jobType) {
       case "share_monitor":
@@ -62,7 +58,6 @@ const JobForm: Component<JobFormProps> = (props) => {
           target_path: "",
           target_req_path: "",
           target_dir_id: "",
-          check_interval: 30,
           auto_transfer: true,
           only_new_files: true,
           file_extensions: [],
@@ -74,8 +69,8 @@ const JobForm: Component<JobFormProps> = (props) => {
     }
   }
 
-  // 表单数据
-  const [formData, setFormData] = createSignal<JobFormData>({
+  // Use store for stable field-level updates (prevents input remounts)
+  const [form, setForm] = createStore<JobFormData>({
     job_name: "",
     job_key: "",
     job_type: "share_monitor",
@@ -86,17 +81,14 @@ const JobForm: Component<JobFormProps> = (props) => {
     config: getDefaultConfig("share_monitor"),
   })
 
-  // 表单错误
   const [errors, setErrors] = createSignal<JobFormErrors>({})
   const [loading, setLoading] = createSignal(false)
   const [submitting, setSubmitting] = createSignal(false)
   const [supportedJobTypes, setSupportedJobTypes] = createSignal<string[]>([])
 
-  // 颜色主题
   const bgColor = useColorModeValue("white", "neutral.800")
   const borderColor = useColorModeValue("neutral.200", "neutral.600")
 
-  // 加载支持的任务类型
   const loadSupportedJobTypes = async () => {
     try {
       const response = await getSupportedJobTypes()
@@ -104,11 +96,10 @@ const JobForm: Component<JobFormProps> = (props) => {
         setSupportedJobTypes(response.data.job_types)
       }
     } catch (err) {
-      console.error("Failed to load supported job types:", err)
+      console.error("Failed to load supported job types:")
     }
   }
 
-  // 加载任务数据（编辑模式）
   const loadJobData = async () => {
     const jobId = getJobId()
     if (props.mode !== "edit" || !jobId) return
@@ -119,14 +110,11 @@ const JobForm: Component<JobFormProps> = (props) => {
       if (response.code === 200 && response.data) {
         const job = response.data
         const config = job.config || getDefaultConfig(job.job_type)
-
-        // 如果是 share_monitor 类型，将 share_url 和 password 放入 config
         if (job.job_type === "share_monitor") {
           config.share_url = job.share_url || ""
           config.password = job.password || ""
         }
-
-        setFormData({
+        setForm({
           job_name: job.job_name,
           job_key: job.job_key,
           job_type: job.job_type,
@@ -140,7 +128,6 @@ const JobForm: Component<JobFormProps> = (props) => {
         throw new Error(response.message || "获取任务数据失败")
       }
     } catch (err) {
-      console.error("Failed to load job data:", err)
       notify.error("获取任务数据失败")
       navigate("/@manage/infra-job")
     } finally {
@@ -148,66 +135,41 @@ const JobForm: Component<JobFormProps> = (props) => {
     }
   }
 
-  // 表单验证
   const validateForm = (): boolean => {
     const newErrors: JobFormErrors = {}
-    const data = formData()
 
-    if (!data.job_name.trim()) {
-      newErrors.job_name = "任务名称不能为空"
-    }
+    if (!form.job_name.trim()) newErrors.job_name = "任务名称不能为空"
+    if (!form.job_key.trim()) newErrors.job_key = "任务Key不能为空"
+    if (!form.job_type) newErrors.job_type = "请选择任务类型"
 
-    if (!data.job_key.trim()) {
-      newErrors.job_key = "任务Key不能为空"
-    }
-
-    if (!data.job_type) {
-      newErrors.job_type = "请选择任务类型"
-    }
-
-    if (data.schedule_type === "cron") {
-      if (!data.cron_expression.trim()) {
+    if (form.schedule_type === "cron") {
+      if (!form.cron_expression.trim())
         newErrors.cron_expression = "Cron表达式不能为空"
-      } else if (!validateCronExpression(data.cron_expression)) {
+      else if (!validateCronExpression(form.cron_expression))
         newErrors.cron_expression = "Cron表达式格式不正确"
-      }
     } else {
-      if (!data.interval_seconds || data.interval_seconds < 1) {
+      if (!form.interval_seconds || form.interval_seconds < 1)
         newErrors.interval_seconds = "间隔时间必须大于0"
-      }
     }
 
-    // 验证任务配置
-    if (data.job_type === "share_monitor") {
-      const config = data.config as MonitorConfig
-
-      if (!config.share_url?.trim()) {
+    if (form.job_type === "share_monitor") {
+      const cfg = form.config as MonitorConfig
+      if (!cfg.share_url?.trim())
         newErrors.config = {
           ...newErrors.config,
           share_url: "分享链接不能为空",
         }
-      }
-
-      if (!config.target_path?.trim()) {
+      if (!cfg.target_path?.trim())
         newErrors.config = {
           ...newErrors.config,
           target_path: "目标路径不能为空",
         }
-      }
-
-      if (config.check_interval < 1) {
-        newErrors.config = {
-          ...newErrors.config,
-          check_interval: "检查间隔必须大于0",
-        }
-      }
     }
 
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
 
-  // 提交表单
   const handleSubmit = async () => {
     if (!validateForm()) {
       notify.error("请检查表单输入")
@@ -216,101 +178,56 @@ const JobForm: Component<JobFormProps> = (props) => {
 
     try {
       setSubmitting(true)
-      const data = formData()
-
       const requestData = {
-        job_name: data.job_name,
-        job_key: data.job_key,
-        job_type: data.job_type,
-        description: data.description,
+        job_name: form.job_name,
+        job_key: form.job_key,
+        job_type: form.job_type,
+        description: form.description,
         cron_expression:
-          data.schedule_type === "cron" ? data.cron_expression : undefined,
+          form.schedule_type === "cron" ? form.cron_expression : undefined,
         interval_seconds:
-          data.schedule_type === "interval" ? data.interval_seconds : undefined,
-        config: data.config,
+          form.schedule_type === "interval" ? form.interval_seconds : undefined,
+        config: form.config,
       }
-
       let response
-      if (props.mode === "create") {
-        response = await createJob(requestData)
-      } else {
-        const jobId = getJobId()
-        response = await updateJob(Number(jobId), requestData)
-      }
+      if (props.mode === "create") response = await createJob(requestData)
+      else response = await updateJob(Number(getJobId()), requestData)
 
       if (response.code === 200) {
         notify.success(
           props.mode === "create" ? "任务创建成功" : "任务更新成功",
         )
-
-        // 如果有成功回调函数，调用它；否则导航到任务列表页面
-        if (props.onSuccess) {
-          props.onSuccess()
-        } else {
-          navigate("/@manage/infra-job")
-        }
+        props.onSuccess ? props.onSuccess() : navigate("/@manage/infra-job")
       } else {
         throw new Error(response.message || "操作失败")
       }
     } catch (err) {
-      console.error("Failed to submit form:", err)
       notify.error("操作失败")
     } finally {
       setSubmitting(false)
     }
   }
 
-  // 自动生成任务Key
   const generateKey = () => {
-    const data = formData()
-    if (data.job_name && data.job_type) {
-      const key = generateJobKey(data.job_name, data.job_type)
-      setFormData({ ...data, job_key: key })
+    if (form.job_name && form.job_type) {
+      setForm("job_key", generateJobKey(form.job_name, form.job_type))
     }
   }
 
-  // 更新任务配置
-  const updateJobConfig = (config: any) => {
-    setFormData({
-      ...formData(),
-      config: config,
-    })
-  }
-
-  // 处理任务类型变更
   const handleJobTypeChange = (newJobType: string) => {
-    const newFormData = {
-      ...formData(),
-      job_type: newJobType,
-      config: getDefaultConfig(newJobType),
-    }
-
-    setFormData(newFormData)
-
-    // 自动生成Key
-    if (props.mode === "create" && formData().job_name && newJobType) {
-      const key = generateJobKey(formData().job_name, newJobType)
-      setFormData((prev) => ({ ...prev, job_key: key }))
+    setForm({ job_type: newJobType, config: getDefaultConfig(newJobType) })
+    if (props.mode === "create" && form.job_name && newJobType) {
+      setForm("job_key", generateJobKey(form.job_name, newJobType))
     }
   }
 
-  // 初始化
-  createEffect(() => {
+  onMount(() => {
     loadSupportedJobTypes()
-    if (props.mode === "edit") {
-      loadJobData()
-    }
+    if (props.mode === "edit") loadJobData()
   })
 
-  // 处理取消操作
   const handleCancel = () => {
-    if (props.onSuccess) {
-      // 如果有成功回调函数，说明是在弹窗中，直接调用回调关闭弹窗
-      props.onSuccess()
-    } else {
-      // 否则导航到任务列表页面
-      navigate("/@manage/infra-job")
-    }
+    props.onSuccess ? props.onSuccess() : navigate("/@manage/infra-job")
   }
 
   return (
@@ -324,14 +241,12 @@ const JobForm: Component<JobFormProps> = (props) => {
       }
     >
       <VStack spacing="$0" alignItems="stretch" h="100%">
-        {/* 页面标题 */}
         <Box p="$4" borderBottom={`1px solid ${borderColor()}`} flexShrink={0}>
           <Text fontSize="$xl" fontWeight="$bold">
             {props.mode === "create" ? "创建任务" : "编辑任务"}
           </Text>
         </Box>
 
-        {/* 表单内容区域 - 可滚动 */}
         <Box flex="1" overflowY="auto" p="$6">
           <VStack spacing="$6" alignItems="stretch">
             {/* 基本信息 */}
@@ -347,115 +262,77 @@ const JobForm: Component<JobFormProps> = (props) => {
                 </Text>
               </Box>
               <Box p="$4">
-                <Grid templateColumns="repeat(2, 1fr)" gap="$4">
-                  <GridItem>
-                    <FormControl invalid={!!errors().job_name}>
-                      <FormLabel>任务名称 *</FormLabel>
+                <VStack spacing="$4" alignItems="stretch">
+                  <FormControl invalid={!!errors().job_name}>
+                    <FormLabel>任务名称 *</FormLabel>
+                    <Input
+                      placeholder="请输入任务名称"
+                      value={form.job_name}
+                      onInput={(e) =>
+                        setForm("job_name", e.currentTarget.value)
+                      }
+                    />
+                    <Show when={errors().job_name}>
+                      <FormErrorMessage>{errors().job_name}</FormErrorMessage>
+                    </Show>
+                  </FormControl>
+
+                  <FormControl invalid={!!errors().job_key}>
+                    <FormLabel>任务 Key *</FormLabel>
+                    <HStack spacing="$3">
                       <Input
-                        placeholder="请输入任务名称"
-                        value={formData().job_name}
-                        onInput={(e) => {
-                          const value = e.currentTarget.value
-                          setFormData({ ...formData(), job_name: value })
-                          // 自动生成Key
-                          if (
-                            props.mode === "create" &&
-                            value &&
-                            formData().job_type
-                          ) {
-                            generateKey()
-                          }
-                        }}
-                      />
-                      <Show when={errors().job_name}>
-                        <FormErrorMessage>{errors().job_name}</FormErrorMessage>
-                      </Show>
-                    </FormControl>
-                  </GridItem>
-
-                  <GridItem>
-                    <FormControl invalid={!!errors().job_key}>
-                      <FormLabel>任务Key *</FormLabel>
-                      <HStack>
-                        <Input
-                          disabled={true}
-                          placeholder="请输入任务Key"
-                          value={formData().job_key}
-                          onInput={(e) =>
-                            setFormData({
-                              ...formData(),
-                              job_key: e.currentTarget.value,
-                            })
-                          }
-                          readOnly={props.mode === "edit"}
-                        />
-                      </HStack>
-                      <Show when={errors().job_key}>
-                        <FormErrorMessage>{errors().job_key}</FormErrorMessage>
-                      </Show>
-                      <FormHelperText>
-                        任务的唯一标识符，创建后不可修改
-                      </FormHelperText>
-                    </FormControl>
-                  </GridItem>
-
-                  <GridItem colSpan={2}>
-                    <FormControl invalid={!!errors().job_type}>
-                      <FormLabel>任务类型 *</FormLabel>
-                      <Select
-                        value={formData().job_type}
-                        onChange={(value) => handleJobTypeChange(value)}
-                        disabled={props.mode === "edit"}
-                      >
-                        <SelectTrigger>
-                          <SelectPlaceholder>请选择任务类型</SelectPlaceholder>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectListbox>
-                            <For each={supportedJobTypes()}>
-                              {(type) => (
-                                <SelectOption value={type}>
-                                  <SelectOptionText>
-                                    {type === "share_monitor"
-                                      ? "分享监控"
-                                      : type === "cleanup"
-                                        ? "清理任务"
-                                        : type === "sync"
-                                          ? "同步任务"
-                                          : type === "backup"
-                                            ? "备份任务"
-                                            : type}
-                                  </SelectOptionText>
-                                </SelectOption>
-                              )}
-                            </For>
-                          </SelectListbox>
-                        </SelectContent>
-                      </Select>
-                      <Show when={errors().job_type}>
-                        <FormErrorMessage>{errors().job_type}</FormErrorMessage>
-                      </Show>
-                    </FormControl>
-                  </GridItem>
-
-                  <GridItem colSpan={2}>
-                    <FormControl>
-                      <FormLabel>任务描述</FormLabel>
-                      <Textarea
-                        placeholder="请输入任务描述"
-                        value={formData().description}
+                        placeholder="自动生成或手动输入"
+                        value={form.job_key}
                         onInput={(e) =>
-                          setFormData({
-                            ...formData(),
-                            description: e.currentTarget.value,
-                          })
+                          setForm("job_key", e.currentTarget.value)
                         }
-                        rows={3}
                       />
-                    </FormControl>
-                  </GridItem>
-                </Grid>
+                      <Button onClick={generateKey} variant="outline">
+                        生成
+                      </Button>
+                    </HStack>
+                    <Show when={errors().job_key}>
+                      <FormErrorMessage>{errors().job_key}</FormErrorMessage>
+                    </Show>
+                  </FormControl>
+
+                  <FormControl invalid={!!errors().job_type}>
+                    <FormLabel>任务类型 *</FormLabel>
+                    <Select
+                      value={form.job_type}
+                      onChange={(value) => handleJobTypeChange(value as string)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectListbox>
+                          <For each={supportedJobTypes()}>
+                            {(type) => (
+                              <SelectOption value={type}>
+                                <SelectOptionText>{type}</SelectOptionText>
+                              </SelectOption>
+                            )}
+                          </For>
+                        </SelectListbox>
+                      </SelectContent>
+                    </Select>
+                    <Show when={errors().job_type}>
+                      <FormErrorMessage>{errors().job_type}</FormErrorMessage>
+                    </Show>
+                  </FormControl>
+
+                  <FormControl>
+                    <FormLabel>描述</FormLabel>
+                    <Textarea
+                      placeholder="任务描述（可选）"
+                      value={form.description}
+                      onInput={(e) =>
+                        setForm("description", e.currentTarget.value)
+                      }
+                    />
+                  </FormControl>
+                </VStack>
               </Box>
             </Box>
 
@@ -476,12 +353,9 @@ const JobForm: Component<JobFormProps> = (props) => {
                   <FormControl>
                     <FormLabel>调度类型</FormLabel>
                     <Select
-                      value={formData().schedule_type}
-                      onChange={(value) =>
-                        setFormData({
-                          ...formData(),
-                          schedule_type: value as "cron" | "interval",
-                        })
+                      value={form.schedule_type}
+                      onChange={(v) =>
+                        setForm("schedule_type", v as "cron" | "interval")
                       }
                     >
                       <SelectTrigger>
@@ -500,17 +374,14 @@ const JobForm: Component<JobFormProps> = (props) => {
                     </Select>
                   </FormControl>
 
-                  <Show when={formData().schedule_type === "cron"}>
+                  <Show when={form.schedule_type === "cron"}>
                     <FormControl invalid={!!errors().cron_expression}>
                       <FormLabel>Cron表达式 *</FormLabel>
                       <Input
                         placeholder="0 */30 * * * *"
-                        value={formData().cron_expression}
+                        value={form.cron_expression}
                         onInput={(e) =>
-                          setFormData({
-                            ...formData(),
-                            cron_expression: e.currentTarget.value,
-                          })
+                          setForm("cron_expression", e.currentTarget.value)
                         }
                       />
                       <Show when={errors().cron_expression}>
@@ -522,26 +393,24 @@ const JobForm: Component<JobFormProps> = (props) => {
                         格式: 秒 分 时 日 月 周，例如 "0 */30 * * * *"
                         表示每30分钟执行一次
                         <br />
-                        解析结果:{" "}
-                        {parseCronExpression(formData().cron_expression)}
+                        解析结果: {parseCronExpression(form.cron_expression)}
                       </FormHelperText>
                     </FormControl>
                   </Show>
 
-                  <Show when={formData().schedule_type === "interval"}>
+                  <Show when={form.schedule_type === "interval"}>
                     <FormControl invalid={!!errors().interval_seconds}>
                       <FormLabel>执行间隔（秒）*</FormLabel>
                       <Input
                         type="number"
                         placeholder="1800"
-                        value={formData().interval_seconds}
-                        onInput={(e) => {
-                          const value = parseInt(e.currentTarget.value) || 0
-                          setFormData({
-                            ...formData(),
-                            interval_seconds: value,
-                          })
-                        }}
+                        value={form.interval_seconds}
+                        onInput={(e) =>
+                          setForm(
+                            "interval_seconds",
+                            parseInt(e.currentTarget.value) || 0,
+                          )
+                        }
                         min={1}
                         max={86400}
                       />
@@ -561,15 +430,18 @@ const JobForm: Component<JobFormProps> = (props) => {
 
             {/* 任务配置 */}
             <JobConfigForm
-              jobType={formData().job_type}
-              config={formData().config}
+              jobType={form.job_type}
+              config={form.config}
               errors={errors().config}
-              onChange={updateJobConfig}
+              onChange={(cfg) => setForm("config", cfg)}
+              // @ts-ignore - JobConfigForm has optional setField
+              setField={(field: keyof MonitorConfig, value: any) =>
+                setForm("config", field as any, value)
+              }
             />
           </VStack>
         </Box>
 
-        {/* 底部按钮区域 */}
         <Box
           p="$6"
           borderTop={`1px solid ${borderColor()}`}

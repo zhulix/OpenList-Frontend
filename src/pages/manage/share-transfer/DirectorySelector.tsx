@@ -251,7 +251,14 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
     }
 
     const pathParts = currentPath().split("/").filter(Boolean)
-    const reqPath = extractStoragePath(currentPath())
+
+    // 手动计算 req_path，不依赖全局状态
+    const mountPath = storage.mount_path
+    let reqPath = currentPath()
+    if (currentPath().startsWith(mountPath)) {
+      const relativePath = currentPath().substring(mountPath.length)
+      reqPath = relativePath.startsWith("/") ? relativePath : "/" + relativePath
+    }
 
     // 查找当前目录对应的ID
     let dirId = currentPath() // 使用路径作为ID
@@ -338,7 +345,7 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
         </Show>
       </Box>
 
-      <Modal opened={isOpen()} onClose={onClose} size="xl" zIndex={1500}>
+      <Modal opened={isOpen()} onClose={onClose} size="xl">
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>选择保存目录</ModalHeader>

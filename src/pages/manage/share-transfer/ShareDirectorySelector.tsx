@@ -18,7 +18,7 @@ import {
   useColorModeValue,
   Input,
 } from "@hope-ui/solid"
-import { BsFolder, BsHouse, BsArrowLeft } from "solid-icons/bs"
+import { BsFolder, BsHouse, BsArrowLeft, BsFileEarmark } from "solid-icons/bs"
 import { DirectorySelection } from "~/types/share-transfer"
 import { Obj } from "~/types"
 import { notify, handleRespWithoutNotify, fsShareList } from "~/utils"
@@ -37,6 +37,7 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
   const { isOpen, onOpen, onClose } = createDisclosure()
   const [currentPath, setCurrentPath] = createSignal("/")
   const [directories, setDirectories] = createSignal<Obj[]>([])
+  const [files, setFiles] = createSignal<Obj[]>([])
   const [loading, setLoading] = createSignal(false)
   const [error, setError] = createSignal<string | null>(null)
   const [driverType, setDriverType] = createSignal<string>("")
@@ -82,9 +83,12 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
         response,
         (data) => {
           console.log("服务器返回的数据:", data)
-          // 只显示目录
+          // 分别设置目录和文件
           const dirs = data.content?.filter((item: Obj) => item.is_dir) || []
+          const fileList =
+            data.content?.filter((item: Obj) => !item.is_dir) || []
           setDirectories(dirs)
+          setFiles(fileList)
           setDriverType(data.provider || "")
         },
         (msg: string) => {
@@ -229,7 +233,7 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
         </Show>
       </Box>
 
-      <Modal opened={isOpen()} onClose={onClose} size="xl" zIndex={1500}>
+      <Modal opened={isOpen()} onClose={onClose} size="xl">
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>选择分享目录</ModalHeader>
@@ -248,7 +252,11 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
                   <Text fontWeight="$medium" color="$neutral12">
                     分享链接
                   </Text>
-                  <Text fontSize="$sm" color="$neutral11" wordBreak="break-all">
+                  <Text
+                    fontSize="$sm"
+                    color="$neutral11"
+                    style={{ "word-break": "break-all" }}
+                  >
                     {props.shareUrl}
                   </Text>
                   <Show when={driverType()}>
@@ -372,16 +380,17 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
                   }
                 >
                   <Show
-                    when={directories().length > 0}
+                    when={directories().length > 0 || files().length > 0}
                     fallback={
                       <Box textAlign="center" py="$4">
                         <Text color="$neutral11" fontSize="$sm">
-                          此目录下没有子目录
+                          此目录下没有内容
                         </Text>
                       </Box>
                     }
                   >
                     <VStack spacing="$1" alignItems="stretch">
+                      {/* 显示文件夹 */}
                       <For each={directories()}>
                         {(dir) => (
                           <Box
@@ -393,10 +402,39 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
                             bg={cardBg()}
                           >
                             <HStack spacing="$2">
-                              <BsFolder />
-                              <Text flex="1">{dir.name}</Text>
+                              <BsFolder color="var(--hope-colors-primary9)" />
+                              <Text flex="1" fontWeight="$medium">
+                                {dir.name}
+                              </Text>
                               <Text fontSize="$xs" color="$neutral9">
                                 {new Date(dir.modified).toLocaleDateString()}
+                              </Text>
+                            </HStack>
+                          </Box>
+                        )}
+                      </For>
+                      {/* 显示文件（不可选择） */}
+                      <For each={files()}>
+                        {(file) => (
+                          <Box
+                            p="$2"
+                            borderRadius="$md"
+                            cursor="not-allowed"
+                            opacity={0.6}
+                            bg={cardBg()}
+                          >
+                            <HStack spacing="$2">
+                              <BsFileEarmark color="var(--hope-colors-neutral8)" />
+                              <Text flex="1" color="$neutral10">
+                                {file.name}
+                              </Text>
+                              <Text fontSize="$xs" color="$neutral8">
+                                {file.size
+                                  ? `${Math.round(file.size / 1024)} KB`
+                                  : ""}
+                              </Text>
+                              <Text fontSize="$xs" color="$neutral8">
+                                {new Date(file.modified).toLocaleDateString()}
                               </Text>
                             </HStack>
                           </Box>

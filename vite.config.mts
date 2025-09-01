@@ -1,5 +1,6 @@
 import path from "path"
 import { defineConfig } from "vite"
+import devtools from "solid-devtools/vite"
 import solidPlugin from "vite-plugin-solid"
 import legacy from "@vitejs/plugin-legacy"
 import { dynamicBase } from "vite-plugin-dynamic-base"
@@ -14,6 +15,9 @@ export default defineConfig({
     },
   },
   plugins: [
+    devtools({
+      autoname: true,
+    }),
     solidPlugin(),
     legacy({
       targets: ["defaults"],

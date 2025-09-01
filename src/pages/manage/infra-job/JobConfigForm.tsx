@@ -27,10 +27,8 @@ import {
   useColorModeValue,
 } from "@hope-ui/solid"
 import { MonitorConfig } from "~/types/infra-job"
-import {
-  DirectorySelector,
-  DirectorySelection,
-} from "~/pages/manage/share-transfer/DirectorySelector"
+import { DirectorySelector } from "~/pages/manage/share-transfer/DirectorySelector"
+import type { DirectorySelection } from "~/types/share-transfer"
 import { ShareDirectorySelector } from "~/pages/manage/share-transfer/ShareDirectorySelector"
 
 interface JobConfigFormProps {
@@ -38,6 +36,8 @@ interface JobConfigFormProps {
   config: any
   errors?: any
   onChange: (config: any) => void
+  // 可选：字段级更新（如提供，将优先使用此方法，避免替换整个 config 对象导致的重渲染与失焦）
+  setField?: (field: keyof MonitorConfig, value: any) => void
 }
 
 const JobConfigForm: Component<JobConfigFormProps> = (props) => {
@@ -45,100 +45,83 @@ const JobConfigForm: Component<JobConfigFormProps> = (props) => {
   const bgColor = useColorModeValue("white", "neutral.800")
   const borderColor = useColorModeValue("neutral.200", "neutral.600")
 
-  // 根据任务类型渲染不同的配置表单
-  const renderConfigForm = () => {
-    switch (props.jobType) {
-      case "share_monitor":
-        return renderMonitorConfigForm()
-      default:
-        return (
-          <Alert status="warning">
-            <AlertIcon />
-            <AlertDescription>
-              暂不支持 {props.jobType} 类型的配置
-            </AlertDescription>
-          </Alert>
-        )
+  // 本地 UI 状态（避免在渲染函数内创建，从而导致重建与失焦）
+  const [showAdvancedOptions, setShowAdvancedOptions] = createSignal(true)
+
+  // 目录选择状态（保持稳定，防止每次 props 变化导致内部状态被重置）
+  const [shareDirectory, setShareDirectory] =
+    createSignal<DirectorySelection | null>(null)
+  const [targetDirectory, setTargetDirectory] =
+    createSignal<DirectorySelection | null>(null)
+
+  // 平台检测
+  const detectPlatform = (shareUrl: string): string => {
+    if (shareUrl.includes("pan.baidu.com")) return "baidu"
+    if (shareUrl.includes("pan.quark.cn") || shareUrl.includes("drive.uc.cn"))
+      return "quark"
+    if (shareUrl.includes("alipan.com") || shareUrl.includes("www.alipan.com"))
+      return "aliyundrive"
+    if (shareUrl.includes("123pan.com")) return "123pan"
+    return "unknown"
+  }
+
+  const selectedPlatform = createMemo(() =>
+    detectPlatform((props.config?.share_url as string) || ""),
+  )
+
+  // 初始化目录选择状态（仅在首次或外部提供值且本地未设置时）
+  createEffect(() => {
+    const cfg = props.config as MonitorConfig
+    if (cfg?.share_dir_path && !shareDirectory()) {
+      setShareDirectory({
+        path: cfg.share_dir_path,
+        id: cfg.share_dir_path,
+        req_path: cfg.share_dir_path,
+        name: cfg.share_dir_path.split("/").filter(Boolean).pop() || "根目录",
+      })
     }
+    if (cfg?.target_path && !targetDirectory() && cfg.target_dir_id) {
+      setTargetDirectory({
+        path: cfg.target_path,
+        id: cfg.target_dir_id || cfg.target_path,
+        req_path: cfg.target_req_path || cfg.target_path,
+        name: cfg.target_path.split("/").filter(Boolean).pop() || "根目录",
+      })
+    }
+  })
+
+  // 更新配置字段（避免捕获旧的 config，始终基于最新 props.config）
+  const updateConfig = (field: keyof MonitorConfig, value: any) => {
+    if (props.setField) {
+      props.setField(field, value)
+      return
+    }
+    const current = (props.config || {}) as MonitorConfig
+    const newConfig = { ...current, [field]: value }
+    props.onChange(newConfig)
+  }
+
+  // 处理分享目录选择
+  const handleShareDirectoryChange = (directory: DirectorySelection | null) => {
+    setShareDirectory(directory)
+    updateConfig("share_dir_path", directory?.path || "")
+  }
+
+  // 处理目标目录选择
+  const handleTargetDirectoryChange = (
+    directory: DirectorySelection | null,
+  ) => {
+    setTargetDirectory(directory)
+    // 使用 path，如果为空则使用 id 作为备用值
+    const targetPath = directory?.path || directory?.id || ""
+    updateConfig("target_path", targetPath)
+    updateConfig("target_req_path", directory?.req_path || "")
+    updateConfig("target_dir_id", directory?.id || "")
   }
 
   // 分享监控配置表单
   const renderMonitorConfigForm = () => {
-    const config = props.config as MonitorConfig
-    const [showAdvancedOptions, setShowAdvancedOptions] = createSignal(true)
-
-    // 添加目录选择状态
-    const [shareDirectory, setShareDirectory] =
-      createSignal<DirectorySelection | null>(null)
-    const [targetDirectory, setTargetDirectory] =
-      createSignal<DirectorySelection | null>(null)
-
-    // 检测平台类型
-    const detectPlatform = (shareUrl: string): string => {
-      if (shareUrl.includes("pan.baidu.com")) return "baidu"
-      if (shareUrl.includes("pan.quark.cn") || shareUrl.includes("drive.uc.cn"))
-        return "quark"
-      if (
-        shareUrl.includes("alipan.com") ||
-        shareUrl.includes("www.alipan.com")
-      )
-        return "aliyundrive"
-      if (shareUrl.includes("123pan.com")) return "123pan"
-      return "unknown"
-    }
-
-    const selectedPlatform = createMemo(() =>
-      detectPlatform(config.share_url || ""),
-    )
-
-    // 当配置改变时更新目录选择状态
-    createEffect(() => {
-      if (config.share_dir_path && !shareDirectory()) {
-        setShareDirectory({
-          path: config.share_dir_path,
-          id: config.share_dir_path,
-          req_path: config.share_dir_path,
-          name:
-            config.share_dir_path.split("/").filter(Boolean).pop() || "根目录",
-        })
-      }
-      if (config.target_path && !targetDirectory()) {
-        setTargetDirectory({
-          path: config.target_path,
-          id: config.target_path,
-          req_path: config.target_req_path || config.target_path,
-          name: config.target_path.split("/").filter(Boolean).pop() || "根目录",
-        })
-      }
-    })
-
-    // 更新配置字段
-    const updateConfig = (field: keyof MonitorConfig, value: any) => {
-      const newConfig = {
-        ...config,
-        [field]: value,
-      }
-      props.onChange(newConfig)
-    }
-
-    // 处理分享目录选择
-    const handleShareDirectoryChange = (
-      directory: DirectorySelection | null,
-    ) => {
-      setShareDirectory(directory)
-      updateConfig("share_dir_path", directory?.path || "")
-    }
-
-    // 处理目标目录选择
-    const handleTargetDirectoryChange = (
-      directory: DirectorySelection | null,
-    ) => {
-      setTargetDirectory(directory)
-      updateConfig("target_path", directory?.path || "")
-      updateConfig("target_req_path", directory?.req_path || "")
-      updateConfig("target_dir_id", directory?.id || "")
-    }
-
+    const config = (props.config || {}) as MonitorConfig
     return (
       <VStack spacing="$6" alignItems="stretch">
         {/* 分享链接配置 */}
@@ -167,7 +150,7 @@ const JobConfigForm: Component<JobConfigFormProps> = (props) => {
                 </FormControl>
               </GridItem>
               <GridItem colSpan={2}>
-                <FormControl invalid={!!props.errors?.share_url}>
+                <FormControl>
                   <FormLabel>分享链接 *</FormLabel>
                   <Input
                     placeholder="https://pan.quark.cn/s/abc123"
@@ -214,28 +197,6 @@ const JobConfigForm: Component<JobConfigFormProps> = (props) => {
               />
               <Show when={props.errors?.target_path}>
                 <FormErrorMessage>{props.errors?.target_path}</FormErrorMessage>
-              </Show>
-            </FormControl>
-          </GridItem>
-
-          <GridItem>
-            <FormControl invalid={!!props.errors?.check_interval}>
-              <FormLabel>检查间隔（分钟）*</FormLabel>
-              <Input
-                type="number"
-                placeholder="30"
-                value={config.check_interval || 30}
-                onInput={(e) => {
-                  const value = parseInt(e.currentTarget.value) || 0
-                  updateConfig("check_interval", value)
-                }}
-                min={1}
-                max={1440}
-              />
-              <Show when={props.errors?.check_interval}>
-                <FormErrorMessage>
-                  {props.errors?.check_interval}
-                </FormErrorMessage>
               </Show>
             </FormControl>
           </GridItem>
@@ -376,7 +337,21 @@ const JobConfigForm: Component<JobConfigFormProps> = (props) => {
           {props.jobType === "share_monitor" ? "监控配置" : "任务配置"}
         </Text>
       </Box>
-      <Box p="$4">{renderConfigForm()}</Box>
+      <Box p="$4">
+        <Show
+          when={props.jobType === "share_monitor"}
+          fallback={
+            <Alert status="warning">
+              <AlertIcon />
+              <AlertDescription>
+                暂不支持 {props.jobType} 类型的配置
+              </AlertDescription>
+            </Alert>
+          }
+        >
+          {renderMonitorConfigForm()}
+        </Show>
+      </Box>
     </Box>
   )
 }

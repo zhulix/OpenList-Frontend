@@ -331,7 +331,6 @@ export const Tasks = (props: TasksProps) => {
           placeholder={t(`tasks.filter`)}
           value={regexFilterValue()}
           onInput={(e: any) => setRegexFilterValue(e.target.value as string)}
-          invalid={regexCompileFailed()}
         />
         <Show when={me().role === 2}>
           <Checkbox

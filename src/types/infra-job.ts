@@ -64,7 +64,6 @@ export interface MonitorConfig {
   target_path: string
   target_req_path: string
   target_dir_id: string
-  check_interval: number
   auto_transfer: boolean
   only_new_files: boolean
   file_extensions: string[]
