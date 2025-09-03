@@ -19,6 +19,7 @@ import {
   Input,
 } from "@hope-ui/solid"
 import { BsFolder, BsHouse, BsArrowLeft, BsPlus } from "solid-icons/bs"
+import { Portal } from "solid-js/web"
 import { DirectorySelection } from "~/types/share-transfer"
 import { Obj, Storage } from "~/types"
 import {
@@ -51,6 +52,7 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
   const [error, setError] = createSignal<string | null>(null)
   const [currentStorage, setCurrentStorage] = createSignal<Storage | null>(null)
   const [isInStorageRoot, setIsInStorageRoot] = createSignal(true) // 是否在存储根目录（显示存储列表）
+  const [currentDirectoryId, setCurrentDirectoryId] = createSignal<string>("") // 当前目录ID
 
   // 新建文件夹相关状态
   const [showCreateFolder, setShowCreateFolder] = createSignal(false)
@@ -155,6 +157,7 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
   const selectStorage = (storage: Storage) => {
     setCurrentStorage(storage)
     setIsInStorageRoot(false)
+    setCurrentDirectoryId("") // 重置目录ID
     loadDirectories("/", storage)
   }
 
@@ -163,12 +166,19 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
     const newPath =
       currentPath() === "/" ? `/${dir.name}` : `${currentPath()}/${dir.name}`
     setCurrentPath(newPath)
+    // 更新当前目录ID
+    if (dir.id) {
+      setCurrentDirectoryId(dir.id)
+    }
     loadDirectories(newPath)
   }
 
   // 返回上级目录
   const goBack = () => {
     const storage = currentStorage()
+
+    // 重置当前目录ID（父目录ID需要重新获取）
+    setCurrentDirectoryId("")
 
     // 如果当前在存储根目录，返回存储列表
     if (storage && currentPath() === storage.mount_path) {
@@ -260,8 +270,8 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
       reqPath = relativePath.startsWith("/") ? relativePath : "/" + relativePath
     }
 
-    // 查找当前目录对应的ID
-    let dirId = currentPath() // 使用路径作为ID
+    // 使用真正的目录ID
+    let dirId = currentDirectoryId() || currentPath() // 优先使用目录ID，否则使用路径
     let dirName = "根目录"
 
     if (pathParts.length > 0) {
@@ -345,332 +355,338 @@ export const DirectorySelector: Component<DirectorySelectorProps> = (props) => {
         </Show>
       </Box>
 
-      <Modal opened={isOpen()} onClose={onClose} size="xl">
-        <ModalOverlay />
-        <ModalContent>
-          <ModalHeader>选择保存目录</ModalHeader>
-          <ModalCloseButton />
-          <ModalBody>
-            <VStack spacing="$4" alignItems="stretch">
-              {/* 错误提示 */}
-              <Show when={error()}>
-                <Box p="$3" bg="$danger3" borderRadius="$md">
-                  <Text color="$danger11" fontSize="$sm">
-                    {error()}
-                  </Text>
-                </Box>
-              </Show>
+      <Portal>
+        <Modal opened={isOpen()} onClose={onClose} size="xl" zIndex={2000}>
+          <ModalOverlay />
+          <ModalContent>
+            <ModalHeader>选择保存目录</ModalHeader>
+            <ModalCloseButton />
+            <ModalBody>
+              <VStack spacing="$4" alignItems="stretch">
+                {/* 错误提示 */}
+                <Show when={error()}>
+                  <Box p="$3" bg="$danger3" borderRadius="$md">
+                    <Text color="$danger11" fontSize="$sm">
+                      {error()}
+                    </Text>
+                  </Box>
+                </Show>
 
-              {/* 路径导航 */}
-              <HStack spacing="$2" wrap="wrap">
-                <IconButton
-                  aria-label="返回根目录"
-                  icon={<BsHouse />}
-                  size="sm"
-                  variant="outline"
-                  onClick={goHome}
-                />
-                <Show when={currentPath() !== "/"}>
+                {/* 路径导航 */}
+                <HStack spacing="$2" wrap="wrap">
                   <IconButton
-                    aria-label="返回上级"
-                    icon={<BsArrowLeft />}
+                    aria-label="返回根目录"
+                    icon={<BsHouse />}
                     size="sm"
                     variant="outline"
-                    onClick={goBack}
+                    onClick={goHome}
                   />
-                </Show>
-                <Text fontSize="$sm" color="$neutral11" flex="1">
-                  当前路径: {currentPath()}
-                </Text>
-              </HStack>
-
-              {/* 路径面包屑 */}
-              <Show when={getPathBreadcrumbs().length > 0}>
-                <HStack spacing="$1" wrap="wrap">
-                  <Text fontSize="$xs" color="$neutral9">
-                    路径:
+                  <Show when={currentPath() !== "/"}>
+                    <IconButton
+                      aria-label="返回上级"
+                      icon={<BsArrowLeft />}
+                      size="sm"
+                      variant="outline"
+                      onClick={goBack}
+                    />
+                  </Show>
+                  <Text fontSize="$sm" color="$neutral11" flex="1">
+                    当前路径: {currentPath()}
                   </Text>
-                  <Button size="xs" variant="ghost" onClick={goHome}>
-                    根目录
-                  </Button>
-                  <For each={getPathBreadcrumbs()}>
-                    {(part, index) => (
-                      <>
-                        <Text fontSize="$xs" color="$neutral9">
-                          /
-                        </Text>
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          onClick={() => {
-                            const newPath =
-                              "/" +
-                              getPathBreadcrumbs()
-                                .slice(0, index() + 1)
-                                .join("/")
-                            setCurrentPath(newPath)
-                            loadDirectories(newPath)
-                          }}
-                        >
-                          {part}
-                        </Button>
-                      </>
-                    )}
-                  </For>
                 </HStack>
-              </Show>
 
-              {/* 当前位置信息 */}
-              <Box
-                p="$3"
-                borderWidth="1px"
-                borderColor={isRootDirectory() ? "$neutral5" : "$primary8"}
-                borderRadius="$md"
-                bg={isRootDirectory() ? "$neutral2" : "$primary3"}
-                opacity={isRootDirectory() ? 0.6 : 1}
-              >
-                <Show when={isInStorageRoot()}>
-                  <VStack spacing="$2" alignItems="flex-start">
-                    <HStack spacing="$2">
-                      <BsFolder />
-                      <Text fontWeight="$medium" color="$neutral9">
-                        存储账号列表
-                      </Text>
-                      <Show when={props.platformRestriction}>
-                        <Text fontSize="$sm" color="$neutral11">
-                          (仅显示 {getDriverName(props.platformRestriction)}{" "}
-                          账号)
-                        </Text>
-                      </Show>
-                    </HStack>
+                {/* 路径面包屑 */}
+                <Show when={getPathBreadcrumbs().length > 0}>
+                  <HStack spacing="$1" wrap="wrap">
                     <Text fontSize="$xs" color="$neutral9">
-                      请选择一个存储账号，然后选择保存目录
+                      路径:
                     </Text>
-                  </VStack>
+                    <Button size="xs" variant="ghost" onClick={goHome}>
+                      根目录
+                    </Button>
+                    <For each={getPathBreadcrumbs()}>
+                      {(part, index) => (
+                        <>
+                          <Text fontSize="$xs" color="$neutral9">
+                            /
+                          </Text>
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            onClick={() => {
+                              const newPath =
+                                "/" +
+                                getPathBreadcrumbs()
+                                  .slice(0, index() + 1)
+                                  .join("/")
+                              setCurrentPath(newPath)
+                              loadDirectories(newPath)
+                            }}
+                          >
+                            {part}
+                          </Button>
+                        </>
+                      )}
+                    </For>
+                  </HStack>
                 </Show>
 
-                <Show when={!isInStorageRoot()}>
-                  <VStack spacing="$2" alignItems="flex-start">
-                    <HStack spacing="$2">
-                      <Show when={currentStorage()}>
-                        {getDriverIcon(currentStorage()!.driver)}
+                {/* 当前位置信息 */}
+                <Box
+                  p="$3"
+                  borderWidth="1px"
+                  borderColor={isRootDirectory() ? "$neutral5" : "$primary8"}
+                  borderRadius="$md"
+                  bg={isRootDirectory() ? "$neutral2" : "$primary3"}
+                  opacity={isRootDirectory() ? 0.6 : 1}
+                >
+                  <Show when={isInStorageRoot()}>
+                    <VStack spacing="$2" alignItems="flex-start">
+                      <HStack spacing="$2">
+                        <BsFolder />
+                        <Text fontWeight="$medium" color="$neutral9">
+                          存储账号列表
+                        </Text>
+                        <Show when={props.platformRestriction}>
+                          <Text fontSize="$sm" color="$neutral11">
+                            (仅显示 {getDriverName(props.platformRestriction)}{" "}
+                            账号)
+                          </Text>
+                        </Show>
+                      </HStack>
+                      <Text fontSize="$xs" color="$neutral9">
+                        请选择一个存储账号，然后选择保存目录
+                      </Text>
+                    </VStack>
+                  </Show>
+
+                  <Show when={!isInStorageRoot()}>
+                    <VStack spacing="$2" alignItems="flex-start">
+                      <HStack spacing="$2">
+                        <Show when={currentStorage()}>
+                          {getDriverIcon(currentStorage()!.driver)}
+                          <Text
+                            fontWeight="$medium"
+                            color={
+                              isRootDirectory() ? "$neutral9" : "$primary11"
+                            }
+                          >
+                            {getDriverName(currentStorage()!.driver)}
+                          </Text>
+                          <Text fontSize="$sm" color="$neutral11">
+                            - {currentStorage()!.remark || "默认账号"}
+                          </Text>
+                        </Show>
+                      </HStack>
+                      <HStack spacing="$2">
+                        <BsFolder />
                         <Text
                           fontWeight="$medium"
                           color={isRootDirectory() ? "$neutral9" : "$primary11"}
                         >
-                          {getDriverName(currentStorage()!.driver)}
+                          {isRootDirectory()
+                            ? "存储根目录（不可选择）"
+                            : "当前目录"}
                         </Text>
                         <Text fontSize="$sm" color="$neutral11">
-                          - {currentStorage()!.remark || "默认账号"}
+                          ({currentPath()})
+                        </Text>
+                      </HStack>
+                      <Show when={isRootDirectory()}>
+                        <Text fontSize="$xs" color="$neutral9">
+                          请选择子目录作为保存位置
                         </Text>
                       </Show>
-                    </HStack>
+                      <Show when={!isRootDirectory()}>
+                        <Text fontSize="$xs" color="$primary10">
+                          点击"确认选择"将选择此目录作为保存位置
+                        </Text>
+                      </Show>
+                    </VStack>
+                  </Show>
+                </Box>
+
+                {/* 新建文件夹 */}
+                <Show when={!isInStorageRoot() && !showCreateFolder()}>
+                  <Button
+                    leftIcon={<BsPlus />}
+                    variant="outline"
+                    colorScheme="primary"
+                    size="sm"
+                    onClick={() => setShowCreateFolder(true)}
+                    w="$full"
+                  >
+                    新建文件夹
+                  </Button>
+                </Show>
+
+                <Show when={showCreateFolder()}>
+                  <VStack spacing="$2" alignItems="stretch">
+                    <Input
+                      placeholder="输入文件夹名称"
+                      value={newFolderName()}
+                      onInput={(e) => setNewFolderName(e.currentTarget.value)}
+                      onKeyPress={(e) => {
+                        if (e.key === "Enter") {
+                          handleCreateFolder()
+                        } else if (e.key === "Escape") {
+                          setShowCreateFolder(false)
+                          setNewFolderName("")
+                        }
+                      }}
+                    />
                     <HStack spacing="$2">
-                      <BsFolder />
-                      <Text
-                        fontWeight="$medium"
-                        color={isRootDirectory() ? "$neutral9" : "$primary11"}
+                      <Button
+                        colorScheme="primary"
+                        size="sm"
+                        loading={creatingFolder()}
+                        disabled={!newFolderName().trim()}
+                        onClick={handleCreateFolder}
+                        flex="1"
                       >
-                        {isRootDirectory()
-                          ? "存储根目录（不可选择）"
-                          : "当前目录"}
-                      </Text>
-                      <Text fontSize="$sm" color="$neutral11">
-                        ({currentPath()})
-                      </Text>
+                        创建
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setShowCreateFolder(false)
+                          setNewFolderName("")
+                        }}
+                        flex="1"
+                      >
+                        取消
+                      </Button>
                     </HStack>
-                    <Show when={isRootDirectory()}>
-                      <Text fontSize="$xs" color="$neutral9">
-                        请选择子目录作为保存位置
-                      </Text>
-                    </Show>
-                    <Show when={!isRootDirectory()}>
-                      <Text fontSize="$xs" color="$primary10">
-                        点击"确认选择"将选择此目录作为保存位置
-                      </Text>
-                    </Show>
                   </VStack>
                 </Show>
-              </Box>
 
-              {/* 新建文件夹 */}
-              <Show when={!isInStorageRoot() && !showCreateFolder()}>
-                <Button
-                  leftIcon={<BsPlus />}
-                  variant="outline"
-                  colorScheme="primary"
-                  size="sm"
-                  onClick={() => setShowCreateFolder(true)}
-                  w="$full"
+                {/* 存储/目录列表 */}
+                <Box
+                  maxH="300px"
+                  overflowY="auto"
+                  borderWidth="1px"
+                  borderColor="$neutral6"
+                  borderRadius="$md"
+                  p="$2"
                 >
-                  新建文件夹
+                  <Show
+                    when={!loading()}
+                    fallback={
+                      <Box textAlign="center" py="$4">
+                        <Spinner />
+                        <Text mt="$2" fontSize="$sm">
+                          加载中...
+                        </Text>
+                      </Box>
+                    }
+                  >
+                    {/* 显示存储列表 */}
+                    <Show when={isInStorageRoot()}>
+                      <Show
+                        when={getFilteredStorages().length > 0}
+                        fallback={
+                          <Box textAlign="center" py="$4">
+                            <Text color="$neutral11" fontSize="$sm">
+                              {props.platformRestriction
+                                ? `没有找到匹配 ${getDriverName(props.platformRestriction)} 的存储账号`
+                                : "没有可用的存储账号"}
+                            </Text>
+                          </Box>
+                        }
+                      >
+                        <VStack spacing="$1" alignItems="stretch">
+                          <For each={getFilteredStorages()}>
+                            {(storage) => (
+                              <Box
+                                p="$3"
+                                borderRadius="$md"
+                                cursor="pointer"
+                                onClick={() => selectStorage(storage)}
+                                _hover={{ backgroundColor: "$neutral4" }}
+                                bg={cardBg()}
+                              >
+                                <HStack spacing="$3">
+                                  {getDriverIcon(storage.driver)}
+                                  <VStack
+                                    spacing="$1"
+                                    alignItems="flex-start"
+                                    flex="1"
+                                  >
+                                    <Text fontWeight="$medium">
+                                      {getDriverName(storage.driver)}
+                                    </Text>
+                                    <Text fontSize="$sm" color="$neutral11">
+                                      {storage.remark || storage.mount_path}
+                                    </Text>
+                                  </VStack>
+                                </HStack>
+                              </Box>
+                            )}
+                          </For>
+                        </VStack>
+                      </Show>
+                    </Show>
+
+                    {/* 显示目录列表 */}
+                    <Show when={!isInStorageRoot()}>
+                      <Show
+                        when={directories().length > 0}
+                        fallback={
+                          <Box textAlign="center" py="$4">
+                            <Text color="$neutral11" fontSize="$sm">
+                              此目录下没有子目录
+                            </Text>
+                          </Box>
+                        }
+                      >
+                        <VStack spacing="$1" alignItems="stretch">
+                          <For each={directories()}>
+                            {(dir) => (
+                              <Box
+                                p="$2"
+                                borderRadius="$md"
+                                cursor="pointer"
+                                onClick={() => enterDirectory(dir)}
+                                _hover={{ backgroundColor: "$neutral4" }}
+                                bg={cardBg()}
+                              >
+                                <HStack spacing="$2">
+                                  <BsFolder />
+                                  <Text flex="1">{dir.name}</Text>
+                                  <Text fontSize="$xs" color="$neutral9">
+                                    {new Date(
+                                      dir.modified,
+                                    ).toLocaleDateString()}
+                                  </Text>
+                                </HStack>
+                              </Box>
+                            )}
+                          </For>
+                        </VStack>
+                      </Show>
+                    </Show>
+                  </Show>
+                </Box>
+              </VStack>
+            </ModalBody>
+            <ModalFooter>
+              <HStack spacing="$2">
+                <Button variant="outline" onClick={onClose}>
+                  取消
                 </Button>
-              </Show>
-
-              <Show when={showCreateFolder()}>
-                <VStack spacing="$2" alignItems="stretch">
-                  <Input
-                    placeholder="输入文件夹名称"
-                    value={newFolderName()}
-                    onInput={(e) => setNewFolderName(e.currentTarget.value)}
-                    onKeyPress={(e) => {
-                      if (e.key === "Enter") {
-                        handleCreateFolder()
-                      } else if (e.key === "Escape") {
-                        setShowCreateFolder(false)
-                        setNewFolderName("")
-                      }
-                    }}
-                  />
-                  <HStack spacing="$2">
-                    <Button
-                      colorScheme="primary"
-                      size="sm"
-                      loading={creatingFolder()}
-                      disabled={!newFolderName().trim()}
-                      onClick={handleCreateFolder}
-                      flex="1"
-                    >
-                      创建
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setShowCreateFolder(false)
-                        setNewFolderName("")
-                      }}
-                      flex="1"
-                    >
-                      取消
-                    </Button>
-                  </HStack>
-                </VStack>
-              </Show>
-
-              {/* 存储/目录列表 */}
-              <Box
-                maxH="300px"
-                overflowY="auto"
-                borderWidth="1px"
-                borderColor="$neutral6"
-                borderRadius="$md"
-                p="$2"
-              >
-                <Show
-                  when={!loading()}
-                  fallback={
-                    <Box textAlign="center" py="$4">
-                      <Spinner />
-                      <Text mt="$2" fontSize="$sm">
-                        加载中...
-                      </Text>
-                    </Box>
-                  }
+                <Button
+                  colorScheme="primary"
+                  disabled={isRootDirectory()}
+                  onClick={handleConfirm}
                 >
-                  {/* 显示存储列表 */}
-                  <Show when={isInStorageRoot()}>
-                    <Show
-                      when={getFilteredStorages().length > 0}
-                      fallback={
-                        <Box textAlign="center" py="$4">
-                          <Text color="$neutral11" fontSize="$sm">
-                            {props.platformRestriction
-                              ? `没有找到匹配 ${getDriverName(props.platformRestriction)} 的存储账号`
-                              : "没有可用的存储账号"}
-                          </Text>
-                        </Box>
-                      }
-                    >
-                      <VStack spacing="$1" alignItems="stretch">
-                        <For each={getFilteredStorages()}>
-                          {(storage) => (
-                            <Box
-                              p="$3"
-                              borderRadius="$md"
-                              cursor="pointer"
-                              onClick={() => selectStorage(storage)}
-                              _hover={{ backgroundColor: "$neutral4" }}
-                              bg={cardBg()}
-                            >
-                              <HStack spacing="$3">
-                                {getDriverIcon(storage.driver)}
-                                <VStack
-                                  spacing="$1"
-                                  alignItems="flex-start"
-                                  flex="1"
-                                >
-                                  <Text fontWeight="$medium">
-                                    {getDriverName(storage.driver)}
-                                  </Text>
-                                  <Text fontSize="$sm" color="$neutral11">
-                                    {storage.remark || storage.mount_path}
-                                  </Text>
-                                </VStack>
-                              </HStack>
-                            </Box>
-                          )}
-                        </For>
-                      </VStack>
-                    </Show>
-                  </Show>
-
-                  {/* 显示目录列表 */}
-                  <Show when={!isInStorageRoot()}>
-                    <Show
-                      when={directories().length > 0}
-                      fallback={
-                        <Box textAlign="center" py="$4">
-                          <Text color="$neutral11" fontSize="$sm">
-                            此目录下没有子目录
-                          </Text>
-                        </Box>
-                      }
-                    >
-                      <VStack spacing="$1" alignItems="stretch">
-                        <For each={directories()}>
-                          {(dir) => (
-                            <Box
-                              p="$2"
-                              borderRadius="$md"
-                              cursor="pointer"
-                              onClick={() => enterDirectory(dir)}
-                              _hover={{ backgroundColor: "$neutral4" }}
-                              bg={cardBg()}
-                            >
-                              <HStack spacing="$2">
-                                <BsFolder />
-                                <Text flex="1">{dir.name}</Text>
-                                <Text fontSize="$xs" color="$neutral9">
-                                  {new Date(dir.modified).toLocaleDateString()}
-                                </Text>
-                              </HStack>
-                            </Box>
-                          )}
-                        </For>
-                      </VStack>
-                    </Show>
-                  </Show>
-                </Show>
-              </Box>
-            </VStack>
-          </ModalBody>
-          <ModalFooter>
-            <HStack spacing="$2">
-              <Button variant="outline" onClick={onClose}>
-                取消
-              </Button>
-              <Button
-                colorScheme="primary"
-                disabled={isRootDirectory()}
-                onClick={handleConfirm}
-              >
-                选择当前目录
-              </Button>
-            </HStack>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+                  选择当前目录
+                </Button>
+              </HStack>
+            </ModalFooter>
+          </ModalContent>
+        </Modal>
+      </Portal>
     </>
   )
 }

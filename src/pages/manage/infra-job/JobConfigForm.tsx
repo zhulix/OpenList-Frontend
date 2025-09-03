@@ -69,24 +69,48 @@ const JobConfigForm: Component<JobConfigFormProps> = (props) => {
     detectPlatform((props.config?.share_url as string) || ""),
   )
 
-  // 初始化目录选择状态（仅在首次或外部提供值且本地未设置时）
+  // 初始化目录选择状态（同步外部配置到本地状态）
   createEffect(() => {
     const cfg = props.config as MonitorConfig
-    if (cfg?.share_dir_path && !shareDirectory()) {
-      setShareDirectory({
-        path: cfg.share_dir_path,
-        id: cfg.share_dir_path,
-        req_path: cfg.share_dir_path,
-        name: cfg.share_dir_path.split("/").filter(Boolean).pop() || "根目录",
-      })
+
+    // 分享目录：如果外部配置有值且与当前本地状态不一致，则更新本地状态
+    if (cfg?.share_dir_path) {
+      const currentShareDir = shareDirectory()
+      if (
+        !currentShareDir ||
+        currentShareDir.path !== cfg.share_dir_path ||
+        currentShareDir.id !== (cfg.share_dir_id || cfg.share_dir_path)
+      ) {
+        setShareDirectory({
+          path: cfg.share_dir_path,
+          id: cfg.share_dir_id || cfg.share_dir_path,
+          req_path: cfg.share_dir_path,
+          name: cfg.share_dir_path.split("/").filter(Boolean).pop() || "根目录",
+        })
+      }
+    } else if (shareDirectory()) {
+      // 如果外部配置为空，但本地状态有值，清空本地状态
+      setShareDirectory(null)
     }
-    if (cfg?.target_path && !targetDirectory() && cfg.target_dir_id) {
-      setTargetDirectory({
-        path: cfg.target_path,
-        id: cfg.target_dir_id || cfg.target_path,
-        req_path: cfg.target_req_path || cfg.target_path,
-        name: cfg.target_path.split("/").filter(Boolean).pop() || "根目录",
-      })
+
+    // 目标目录：如果外部配置有值且与当前本地状态不一致，则更新本地状态
+    if (cfg?.target_path && cfg.target_dir_id) {
+      const currentTargetDir = targetDirectory()
+      if (
+        !currentTargetDir ||
+        currentTargetDir.path !== cfg.target_path ||
+        currentTargetDir.id !== cfg.target_dir_id
+      ) {
+        setTargetDirectory({
+          path: cfg.target_path,
+          id: cfg.target_dir_id || cfg.target_path,
+          req_path: cfg.target_req_path || cfg.target_path,
+          name: cfg.target_path.split("/").filter(Boolean).pop() || "根目录",
+        })
+      }
+    } else if (targetDirectory()) {
+      // 如果外部配置为空，但本地状态有值，清空本地状态
+      setTargetDirectory(null)
     }
   })
 
@@ -105,6 +129,7 @@ const JobConfigForm: Component<JobConfigFormProps> = (props) => {
   const handleShareDirectoryChange = (directory: DirectorySelection | null) => {
     setShareDirectory(directory)
     updateConfig("share_dir_path", directory?.path || "")
+    updateConfig("share_dir_id", directory?.id || "")
   }
 
   // 处理目标目录选择

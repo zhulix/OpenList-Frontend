@@ -111,8 +111,8 @@ const JobForm: Component<JobFormProps> = (props) => {
         const job = response.data
         const config = job.config || getDefaultConfig(job.job_type)
         if (job.job_type === "share_monitor") {
-          config.share_url = job.share_url || ""
-          config.password = job.password || ""
+          config.share_url = job.config?.share_url || ""
+          config.password = job.config?.password || ""
         }
         setForm({
           job_name: job.job_name,

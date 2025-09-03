@@ -19,6 +19,7 @@ import {
   Input,
 } from "@hope-ui/solid"
 import { BsFolder, BsHouse, BsArrowLeft, BsFileEarmark } from "solid-icons/bs"
+import { Portal } from "solid-js/web"
 import { DirectorySelection } from "~/types/share-transfer"
 import { Obj } from "~/types"
 import { notify, handleRespWithoutNotify, fsShareList } from "~/utils"
@@ -112,6 +113,10 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
     if (dir.id) {
       console.log("进入目录，更新 ID 从", currentId(), "到", dir.id)
       setCurrentId(dir.id)
+    } else {
+      // 如果目录对象没有 ID，使用路径作为备用ID
+      console.log("目录对象没有 ID，使用路径作为备用:", newPath)
+      setCurrentId(newPath)
     }
     loadShareDirectories(newPath)
   }
@@ -123,6 +128,12 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
       pathParts.pop()
       const newPath = pathParts.length > 0 ? `/${pathParts.join("/")}` : "/"
       setCurrentPath(newPath)
+      // 返回上级目录时，重置ID为根目录或使用路径作为备用
+      if (newPath === "/") {
+        setCurrentId("0")
+      } else {
+        setCurrentId(newPath) // 使用路径作为备用ID
+      }
       loadShareDirectories(newPath)
     }
   }
@@ -130,6 +141,7 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
   // 返回根目录
   const goHome = () => {
     setCurrentPath("/")
+    setCurrentId("0")
     loadShareDirectories("/")
   }
 
@@ -141,7 +153,7 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
 
     const selectedDirectory = {
       path: currentPath(),
-      id: currentPath(),
+      id: currentId(),
       req_path: currentPath(),
       name: dirName,
     }
@@ -233,231 +245,235 @@ export const ShareDirectorySelector: Component<ShareDirectorySelectorProps> = (
         </Show>
       </Box>
 
-      <Modal opened={isOpen()} onClose={onClose} size="xl">
-        <ModalOverlay />
-        <ModalContent>
-          <ModalHeader>选择分享目录</ModalHeader>
-          <ModalCloseButton />
-          <ModalBody>
-            <VStack spacing="$4" alignItems="stretch">
-              {/* 分享信息 */}
-              <Box
-                p="$3"
-                borderWidth="1px"
-                borderColor="$neutral6"
-                borderRadius="$md"
-                bg="$neutral2"
-              >
-                <VStack spacing="$1" alignItems="flex-start">
-                  <Text fontWeight="$medium" color="$neutral12">
-                    分享链接
-                  </Text>
-                  <Text
-                    fontSize="$sm"
-                    color="$neutral11"
-                    style={{ "word-break": "break-all" }}
-                  >
-                    {props.shareUrl}
-                  </Text>
-                  <Show when={driverType()}>
-                    <Text fontSize="$xs" color="$neutral10">
-                      来源: {getDriverName(driverType())}
+      <Portal>
+        <Modal opened={isOpen()} onClose={onClose} size="xl" zIndex={2000}>
+          <ModalOverlay />
+          <ModalContent>
+            <ModalHeader>选择分享目录</ModalHeader>
+            <ModalCloseButton />
+            <ModalBody>
+              <VStack spacing="$4" alignItems="stretch">
+                {/* 分享信息 */}
+                <Box
+                  p="$3"
+                  borderWidth="1px"
+                  borderColor="$neutral6"
+                  borderRadius="$md"
+                  bg="$neutral2"
+                >
+                  <VStack spacing="$1" alignItems="flex-start">
+                    <Text fontWeight="$medium" color="$neutral12">
+                      分享链接
                     </Text>
-                  </Show>
-                </VStack>
-              </Box>
-
-              {/* 错误提示 */}
-              <Show when={error()}>
-                <Box p="$3" bg="$danger3" borderRadius="$md">
-                  <Text color="$danger11" fontSize="$sm">
-                    {error()}
-                  </Text>
+                    <Text
+                      fontSize="$sm"
+                      color="$neutral11"
+                      style={{ "word-break": "break-all" }}
+                    >
+                      {props.shareUrl}
+                    </Text>
+                    <Show when={driverType()}>
+                      <Text fontSize="$xs" color="$neutral10">
+                        来源: {getDriverName(driverType())}
+                      </Text>
+                    </Show>
+                  </VStack>
                 </Box>
-              </Show>
 
-              {/* 路径导航 */}
-              <HStack spacing="$2" wrap="wrap">
-                <IconButton
-                  aria-label="返回根目录"
-                  icon={<BsHouse />}
-                  size="sm"
-                  variant="outline"
-                  onClick={goHome}
-                />
-                <Show when={currentPath() !== "/"}>
+                {/* 错误提示 */}
+                <Show when={error()}>
+                  <Box p="$3" bg="$danger3" borderRadius="$md">
+                    <Text color="$danger11" fontSize="$sm">
+                      {error()}
+                    </Text>
+                  </Box>
+                </Show>
+
+                {/* 路径导航 */}
+                <HStack spacing="$2" wrap="wrap">
                   <IconButton
-                    aria-label="返回上级"
-                    icon={<BsArrowLeft />}
+                    aria-label="返回根目录"
+                    icon={<BsHouse />}
                     size="sm"
                     variant="outline"
-                    onClick={goBack}
+                    onClick={goHome}
                   />
-                </Show>
-                <Text fontSize="$sm" color="$neutral11" flex="1">
-                  当前路径: {currentPath()}
-                </Text>
-              </HStack>
-
-              {/* 路径面包屑 */}
-              <Show when={getPathBreadcrumbs().length > 0}>
-                <HStack spacing="$1" wrap="wrap">
-                  <Text fontSize="$xs" color="$neutral9">
-                    路径:
+                  <Show when={currentPath() !== "/"}>
+                    <IconButton
+                      aria-label="返回上级"
+                      icon={<BsArrowLeft />}
+                      size="sm"
+                      variant="outline"
+                      onClick={goBack}
+                    />
+                  </Show>
+                  <Text fontSize="$sm" color="$neutral11" flex="1">
+                    当前路径: {currentPath()}
                   </Text>
-                  <Button size="xs" variant="ghost" onClick={goHome}>
-                    根目录
-                  </Button>
-                  <For each={getPathBreadcrumbs()}>
-                    {(part, index) => (
-                      <>
-                        <Text fontSize="$xs" color="$neutral9">
-                          /
-                        </Text>
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          onClick={() => {
-                            const newPath =
-                              "/" +
-                              getPathBreadcrumbs()
-                                .slice(0, index() + 1)
-                                .join("/")
-                            setCurrentPath(newPath)
-                            loadShareDirectories(newPath)
-                          }}
-                        >
-                          {part}
-                        </Button>
-                      </>
-                    )}
-                  </For>
                 </HStack>
-              </Show>
 
-              {/* 当前位置信息 */}
-              <Box
-                p="$3"
-                borderWidth="1px"
-                borderColor="$primary8"
-                borderRadius="$md"
-                bg="$primary3"
-              >
-                <VStack spacing="$2" alignItems="flex-start">
-                  <HStack spacing="$2">
-                    <BsFolder />
-                    <Text fontWeight="$medium" color="$primary11">
-                      {currentPath() === "/" ? "根目录" : "当前目录"}
+                {/* 路径面包屑 */}
+                <Show when={getPathBreadcrumbs().length > 0}>
+                  <HStack spacing="$1" wrap="wrap">
+                    <Text fontSize="$xs" color="$neutral9">
+                      路径:
                     </Text>
-                    <Text fontSize="$sm" color="$neutral11">
-                      ({currentPath()})
-                    </Text>
+                    <Button size="xs" variant="ghost" onClick={goHome}>
+                      根目录
+                    </Button>
+                    <For each={getPathBreadcrumbs()}>
+                      {(part, index) => (
+                        <>
+                          <Text fontSize="$xs" color="$neutral9">
+                            /
+                          </Text>
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            onClick={() => {
+                              const newPath =
+                                "/" +
+                                getPathBreadcrumbs()
+                                  .slice(0, index() + 1)
+                                  .join("/")
+                              setCurrentPath(newPath)
+                              // 导航到指定路径时，使用路径作为备用ID
+                              setCurrentId(newPath === "/" ? "0" : newPath)
+                              loadShareDirectories(newPath)
+                            }}
+                          >
+                            {part}
+                          </Button>
+                        </>
+                      )}
+                    </For>
                   </HStack>
-                  <Text fontSize="$xs" color="$primary10">
-                    点击"确认选择"将选择此目录
-                  </Text>
-                </VStack>
-              </Box>
+                </Show>
 
-              {/* 目录列表 */}
-              <Box
-                maxH="300px"
-                overflowY="auto"
-                borderWidth="1px"
-                borderColor="$neutral6"
-                borderRadius="$md"
-                p="$2"
-              >
-                <Show
-                  when={!loading()}
-                  fallback={
-                    <Box textAlign="center" py="$4">
-                      <Spinner />
-                      <Text mt="$2" fontSize="$sm">
-                        加载中...
+                {/* 当前位置信息 */}
+                <Box
+                  p="$3"
+                  borderWidth="1px"
+                  borderColor="$primary8"
+                  borderRadius="$md"
+                  bg="$primary3"
+                >
+                  <VStack spacing="$2" alignItems="flex-start">
+                    <HStack spacing="$2">
+                      <BsFolder />
+                      <Text fontWeight="$medium" color="$primary11">
+                        {currentPath() === "/" ? "根目录" : "当前目录"}
                       </Text>
-                    </Box>
-                  }
+                      <Text fontSize="$sm" color="$neutral11">
+                        ({currentPath()})
+                      </Text>
+                    </HStack>
+                    <Text fontSize="$xs" color="$primary10">
+                      点击"确认选择"将选择此目录
+                    </Text>
+                  </VStack>
+                </Box>
+
+                {/* 目录列表 */}
+                <Box
+                  maxH="300px"
+                  overflowY="auto"
+                  borderWidth="1px"
+                  borderColor="$neutral6"
+                  borderRadius="$md"
+                  p="$2"
                 >
                   <Show
-                    when={directories().length > 0 || files().length > 0}
+                    when={!loading()}
                     fallback={
                       <Box textAlign="center" py="$4">
-                        <Text color="$neutral11" fontSize="$sm">
-                          此目录下没有内容
+                        <Spinner />
+                        <Text mt="$2" fontSize="$sm">
+                          加载中...
                         </Text>
                       </Box>
                     }
                   >
-                    <VStack spacing="$1" alignItems="stretch">
-                      {/* 显示文件夹 */}
-                      <For each={directories()}>
-                        {(dir) => (
-                          <Box
-                            p="$2"
-                            borderRadius="$md"
-                            cursor="pointer"
-                            onClick={() => enterDirectory(dir)}
-                            _hover={{ backgroundColor: "$neutral4" }}
-                            bg={cardBg()}
-                          >
-                            <HStack spacing="$2">
-                              <BsFolder color="var(--hope-colors-primary9)" />
-                              <Text flex="1" fontWeight="$medium">
-                                {dir.name}
-                              </Text>
-                              <Text fontSize="$xs" color="$neutral9">
-                                {new Date(dir.modified).toLocaleDateString()}
-                              </Text>
-                            </HStack>
-                          </Box>
-                        )}
-                      </For>
-                      {/* 显示文件（不可选择） */}
-                      <For each={files()}>
-                        {(file) => (
-                          <Box
-                            p="$2"
-                            borderRadius="$md"
-                            cursor="not-allowed"
-                            opacity={0.6}
-                            bg={cardBg()}
-                          >
-                            <HStack spacing="$2">
-                              <BsFileEarmark color="var(--hope-colors-neutral8)" />
-                              <Text flex="1" color="$neutral10">
-                                {file.name}
-                              </Text>
-                              <Text fontSize="$xs" color="$neutral8">
-                                {file.size
-                                  ? `${Math.round(file.size / 1024)} KB`
-                                  : ""}
-                              </Text>
-                              <Text fontSize="$xs" color="$neutral8">
-                                {new Date(file.modified).toLocaleDateString()}
-                              </Text>
-                            </HStack>
-                          </Box>
-                        )}
-                      </For>
-                    </VStack>
+                    <Show
+                      when={directories().length > 0 || files().length > 0}
+                      fallback={
+                        <Box textAlign="center" py="$4">
+                          <Text color="$neutral11" fontSize="$sm">
+                            此目录下没有内容
+                          </Text>
+                        </Box>
+                      }
+                    >
+                      <VStack spacing="$1" alignItems="stretch">
+                        {/* 显示文件夹 */}
+                        <For each={directories()}>
+                          {(dir) => (
+                            <Box
+                              p="$2"
+                              borderRadius="$md"
+                              cursor="pointer"
+                              onClick={() => enterDirectory(dir)}
+                              _hover={{ backgroundColor: "$neutral4" }}
+                              bg={cardBg()}
+                            >
+                              <HStack spacing="$2">
+                                <BsFolder color="var(--hope-colors-primary9)" />
+                                <Text flex="1" fontWeight="$medium">
+                                  {dir.name}
+                                </Text>
+                                <Text fontSize="$xs" color="$neutral9">
+                                  {new Date(dir.modified).toLocaleDateString()}
+                                </Text>
+                              </HStack>
+                            </Box>
+                          )}
+                        </For>
+                        {/* 显示文件（不可选择） */}
+                        <For each={files()}>
+                          {(file) => (
+                            <Box
+                              p="$2"
+                              borderRadius="$md"
+                              cursor="not-allowed"
+                              opacity={0.6}
+                              bg={cardBg()}
+                            >
+                              <HStack spacing="$2">
+                                <BsFileEarmark color="var(--hope-colors-neutral8)" />
+                                <Text flex="1" color="$neutral10">
+                                  {file.name}
+                                </Text>
+                                <Text fontSize="$xs" color="$neutral8">
+                                  {file.size
+                                    ? `${Math.round(file.size / 1024)} KB`
+                                    : ""}
+                                </Text>
+                                <Text fontSize="$xs" color="$neutral8">
+                                  {new Date(file.modified).toLocaleDateString()}
+                                </Text>
+                              </HStack>
+                            </Box>
+                          )}
+                        </For>
+                      </VStack>
+                    </Show>
                   </Show>
-                </Show>
-              </Box>
-            </VStack>
-          </ModalBody>
-          <ModalFooter>
-            <HStack spacing="$2">
-              <Button variant="outline" onClick={onClose}>
-                取消
-              </Button>
-              <Button colorScheme="primary" onClick={handleConfirm}>
-                选择当前目录
-              </Button>
-            </HStack>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+                </Box>
+              </VStack>
+            </ModalBody>
+            <ModalFooter>
+              <HStack spacing="$2">
+                <Button variant="outline" onClick={onClose}>
+                  取消
+                </Button>
+                <Button colorScheme="primary" onClick={handleConfirm}>
+                  选择当前目录
+                </Button>
+              </HStack>
+            </ModalFooter>
+          </ModalContent>
+        </Modal>
+      </Portal>
     </>
   )
 }
