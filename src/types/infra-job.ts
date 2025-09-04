@@ -60,8 +60,8 @@ export enum InfraJobLogStatus {
 export interface MonitorConfig {
   share_url: string
   password?: string
-  share_dir_path?: string // 分享源目录路径
-  share_dir_id?: string // 分享源目录ID
+  share_dir_path?: string // 新增：分享源目录路径
+  share_dir_id: string
   target_path: string
   target_req_path: string
   target_dir_id: string
